@@ -465,7 +465,7 @@ public class ShelfActivity extends Activity {
                 content = storage();
                 break;
             default:
-                content = ask();
+                content = new View(this); // a type that is not known draws nothing
         }
         holder.addView(content, new FrameLayout.LayoutParams(-1, -1));
         if (editing) holder.addView(tools(holder), new FrameLayout.LayoutParams(-1, -1));
@@ -926,23 +926,6 @@ public class ShelfActivity extends Activity {
         return box;
     }
 
-    private View ask() {
-        LinearLayout box = titled(getString(R.string.card_ask), null);
-        TextView key = words(getString(R.string.ask_all), 15, Ui.ink(ink), true);
-        key.setGravity(Gravity.CENTER);
-        key.setPadding(dp(8), dp(12), dp(8), dp(12));
-        key.setBackground(round(ink, 22));
-        box.addView(new View(this), new LinearLayout.LayoutParams(-1, 0, 1));
-        box.addView(key, new LinearLayout.LayoutParams(-1, -2));
-        tap(box, new Runnable() {
-            @Override
-            public void run() {
-                go(new Intent(ShelfActivity.this, OpenActivity.class).putExtra(OpenActivity.PACKAGE, OpenActivity.COMPARE));
-            }
-        });
-        return box;
-    }
-
     private View hint(int text, Runnable open) {
         TextView hint = words(getString(text), 14, soft, false);
         hint.setGravity(Gravity.CENTER);
@@ -1237,8 +1220,6 @@ public class ShelfActivity extends Activity {
                 return getString(R.string.card_steps);
             case Shelf.STORAGE:
                 return getString(R.string.card_storage);
-            case Shelf.ASK:
-                return getString(R.string.card_ask);
             default:
                 return Groups.get(card.value).title;
         }
@@ -1342,7 +1323,6 @@ public class ShelfActivity extends Activity {
         entries.add(card(getString(R.string.card_clock), null, own, Shelf.CLOCK, "", Shelf.HALF));
         entries.add(card(getString(R.string.card_storage), null, own, Shelf.STORAGE, "", Shelf.HALF));
         entries.add(card(getString(R.string.card_steps), null, own, Shelf.STEPS, "", Shelf.HALF));
-        entries.add(card(getString(R.string.card_ask), null, own, Shelf.ASK, "", Shelf.HALF));
         list(getString(R.string.shelf_add), entries);
     }
 

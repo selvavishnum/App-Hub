@@ -171,9 +171,7 @@ public class HubWidget extends AppWidgetProvider {
 
     private static List<String[]> chips(Context context, String group) {
         List<String[]> chips = new ArrayList<>();
-        if (group.equals(Groups.AI)) {
-            chips.add(new String[]{OpenActivity.COMPARE, context.getString(R.string.ask_all), null});
-        } else if (group.equals(Groups.MY)) {
+        if (group.equals(Groups.MY)) {
             int status = Steps.status(context);
             if (status != Steps.NO_SENSOR)
                 chips.add(new String[]{context.getPackageName(), status == Steps.READY

@@ -14,13 +14,11 @@ public class OpenActivity extends Activity {
     static final String NOTE = "note";
     static final String PACKAGE = "package";
     static final String LINK = "link";
-    static final String COMPARE = "com.tulsigroups.aicompare";
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        if (!open(getIntent())) Toast.makeText(this, COMPARE.equals(getIntent().getStringExtra(PACKAGE))
-                ? R.string.need_compare : R.string.not_installed, Toast.LENGTH_LONG).show();
+        if (!open(getIntent())) Toast.makeText(this, R.string.not_installed, Toast.LENGTH_LONG).show();
         finish();
     }
 

@@ -15,7 +15,7 @@ import java.util.Set;
 /** What stands on the shelf, in order. */
 final class Shelf {
     static final String WIDGET = "widget", GROUP = "group", NOTES = "notes", NOTE = "note",
-            CLOCK = "clock", STORAGE = "storage", ASK = "ask", STEPS = "steps";
+            CLOCK = "clock", STORAGE = "storage", STEPS = "steps";
     /** Half a row, a whole row, a whole row of double height. */
     static final int HALF = 0, WIDE = 1, LARGE = 2;
 
@@ -50,12 +50,18 @@ final class Shelf {
     private Shelf() {
     }
 
+    private static boolean known(String type) {
+        for (String one : new String[]{WIDGET, GROUP, NOTES, NOTE, CLOCK, STORAGE, STEPS}) if (one.equals(type)) return true;
+        return false;
+    }
+
     private static SharedPreferences prefs(Context context) {
         return context.getSharedPreferences("shelf", Context.MODE_PRIVATE);
     }
 
     static synchronized List<Card> load(Context context) {
         List<Card> cards = new ArrayList<>();
+        boolean dropped = false;
         String saved = prefs(context).getString("cards", null);
         if (saved == null || saved.isEmpty()) return first(context);
         try {
@@ -63,7 +69,11 @@ final class Shelf {
             for (int i = 0; i < list.length(); i++) {
                 JSONObject one = list.optJSONObject(i);
                 // One damaged card is left out. It must not wipe the whole shelf.
-                if (one == null || one.optString("type").isEmpty()) continue;
+                // The AI Compare card ("ask") is gone with its app: it is dropped from a shelf saved before.
+                if (one == null || !known(one.optString("type"))) {
+                    dropped = true;
+                    continue;
+                }
                 Card card = new Card(one.optString("type"), one.optString("value"),
                         Math.max(HALF, Math.min(LARGE, one.optInt("size"))), Math.abs(one.optInt("tone")) % TONES.length);
                 card.id = one.optLong("id", 0);
@@ -79,7 +89,7 @@ final class Shelf {
         if (!prefs(context).getBoolean("white", false)) for (Card card : cards) card.tone = 0;
         // A card from before the numbers gets one now, and keeps it.
         boolean added = addSteps(context, cards);
-        if (number(cards) || added) save(context, cards);
+        if (number(cards) || added || dropped) save(context, cards);
         return cards;
     }
 
@@ -135,7 +145,6 @@ final class Shelf {
             if (group.id.equals(Groups.MY) || Apps.picked(context, group.id).isEmpty()) continue;
             cards.add(new Card(GROUP, group.id, HALF, 0));
         }
-        cards.add(new Card(ASK, "", HALF, 0));
         cards.add(new Card(NOTE, "", HALF, 0));
         return cards;
     }
