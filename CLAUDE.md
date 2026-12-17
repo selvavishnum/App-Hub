@@ -44,7 +44,8 @@ This file carries over the decisions from the claude.ai chat where the apps were
 
 ## Build
 
-- Android Studio or Gradle: `gradle :app:assembleDebug` (works with Android SDK 34). There is no Gradle wrapper in the project.
+- Android Studio or Gradle: `./gradlew :app:assembleDebug` (Gradle 8.14.3, Android SDK 34; put the SDK path in `local.properties`, which is ignored).
+  `./gradlew :app:assembleRelease` builds the small shrunk APK. The first run downloads Gradle; Maven Central may answer 429 when busy, so run it again.
 - Without Google's SDK (how it was built so far, Ubuntu):
   `apt-get install aapt apksigner zipalign dalvik-exchange libandroid-23-java android-sdk-platform-23`, then `./build.sh`.
   This compiles against API 23: newer APIs are called by reflection, `stubs/` is for the compiler alone, and lambdas are not possible.
