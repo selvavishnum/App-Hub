@@ -8,7 +8,9 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** What stands on the shelf, in order. */
 final class Shelf {
@@ -26,12 +28,19 @@ final class Shelf {
         String value;
         int size;
         int tone;
+        /** Stable number of the card. 0 until it is saved the first time. */
+        long id;
+        /** A pinned note stands on the Home screen widgets too. */
+        boolean pinned;
+        /** Of the last edit. 0 for a card from before this field. */
+        long time;
 
         Card(String type, String value, int size, int tone) {
             this.type = type;
-            this.value = value;
+            this.value = value == null ? "" : value;
             this.size = size;
             this.tone = tone;
+            this.time = System.currentTimeMillis();
         }
     }
 
@@ -42,34 +51,60 @@ final class Shelf {
         return context.getSharedPreferences("shelf", Context.MODE_PRIVATE);
     }
 
-    static List<Card> load(Context context) {
+    static synchronized List<Card> load(Context context) {
         List<Card> cards = new ArrayList<>();
         String saved = prefs(context).getString("cards", null);
-        if (saved == null) return first(context);
+        if (saved == null || saved.isEmpty()) return first(context);
         try {
             JSONArray list = new JSONArray(saved);
             for (int i = 0; i < list.length(); i++) {
-                JSONObject one = list.getJSONObject(i);
-                cards.add(new Card(one.getString("type"), one.optString("value"),
-                        Math.max(HALF, Math.min(LARGE, one.optInt("size"))), Math.abs(one.optInt("tone")) % TONES.length));
+                JSONObject one = list.optJSONObject(i);
+                // One damaged card is left out. It must not wipe the whole shelf.
+                if (one == null || one.optString("type").isEmpty()) continue;
+                Card card = new Card(one.optString("type"), one.optString("value"),
+                        Math.max(HALF, Math.min(LARGE, one.optInt("size"))), Math.abs(one.optInt("tone")) % TONES.length);
+                card.id = one.optLong("id", 0);
+                card.pinned = one.optBoolean("pinned", false);
+                card.time = one.optLong("time", 0);
+                cards.add(card);
             }
         } catch (JSONException e) {
             return first(context);
         }
         // The colors of the first shelf were dark. An old card comes over in white.
         if (!prefs(context).getBoolean("white", false)) for (Card card : cards) card.tone = 0;
+        // A card from before the numbers gets one now, and keeps it.
+        if (number(cards)) save(context, cards);
         return cards;
     }
 
-    static void save(Context context, List<Card> cards) {
+    /** Gives each card without a number, or with a double, its own. True if any was given. */
+    private static boolean number(List<Card> cards) {
+        Set<Long> used = new HashSet<>();
+        long next = System.currentTimeMillis();
+        boolean given = false;
+        for (Card card : cards) {
+            if (card.id <= 0 || !used.add(card.id)) {
+                while (!used.add(next)) next++;
+                card.id = next++;
+                given = true;
+            }
+        }
+        return given;
+    }
+
+    static synchronized void save(Context context, List<Card> cards) {
+        number(cards);
         JSONArray list = new JSONArray();
         try {
             for (Card card : cards)
-                list.put(new JSONObject().put("type", card.type).put("value", card.value).put("size", card.size).put("tone", card.tone));
+                list.put(new JSONObject().put("type", card.type).put("value", card.value).put("size", card.size)
+                        .put("tone", card.tone).put("id", card.id).put("pinned", card.pinned).put("time", card.time));
         } catch (JSONException e) {
             return;
         }
         prefs(context).edit().putString("cards", list.toString()).putBoolean("white", true).apply();
+        Store.changed(context);
     }
 
     static List<Card> first(Context context) {
@@ -93,5 +128,6 @@ final class Shelf {
 
     static void setGround(Context context, int color) {
         prefs(context).edit().putInt("ground2", color).apply();
+        Store.changed(context);
     }
 }

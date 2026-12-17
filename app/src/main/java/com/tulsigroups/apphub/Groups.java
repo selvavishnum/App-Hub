@@ -104,11 +104,18 @@ final class Groups {
             saved = fresh ? prefs.getString("pending", MY + "|" + MIX) : MY + "|" + MIX;
             prefs.edit().putString("w" + widget, saved).remove("pendingAt").remove("pending").apply();
         }
-        return saved.split("\\|");
+        // A damaged value falls back to the usual group and view.
+        String[] parts = saved.split("\\|");
+        String group = parts.length > 0 ? parts[0] : MY;
+        boolean known = false;
+        for (Group one : ALL) if (one.id.equals(group)) known = true;
+        String view = parts.length > 1 ? parts[1] : MIX;
+        return new String[]{known ? group : MY, Arrays.asList(VIEWS).contains(view) ? view : MIX};
     }
 
     static void set(Context context, int widget, String group, String view) {
         prefs(context).edit().putString("w" + widget, group + "|" + view).apply();
+        Store.changed(context);
     }
 
     static void setNext(Context context, String group, String view) {

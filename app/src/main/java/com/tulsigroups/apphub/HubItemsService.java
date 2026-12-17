@@ -155,7 +155,18 @@ public class HubItemsService extends RemoteViewsService {
 
         @Override
         List<NotifyService.Note> load() {
-            List<NotifyService.Note> notes = NotifyService.notes(context, group());
+            List<NotifyService.Note> notes = new ArrayList<>();
+            // The notes that the person pinned stand first.
+            for (Notes.Note pinned : Notes.pinned(context)) {
+                NotifyService.Note one = new NotifyService.Note();
+                one.key = "pinned:" + pinned.id;
+                one.packageName = context.getPackageName();
+                one.title = context.getString(R.string.pinned_note);
+                one.text = pinned.text;
+                one.time = pinned.time > 0 ? pinned.time : System.currentTimeMillis();
+                notes.add(one);
+            }
+            notes.addAll(NotifyService.notes(context, group()));
             return notes.size() > 40 ? new ArrayList<>(notes.subList(0, 40)) : notes;
         }
 

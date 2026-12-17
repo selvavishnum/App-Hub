@@ -568,6 +568,8 @@ public class ShelfActivity extends Activity {
                             @Override
                             public void onClick(DialogInterface dialog, int which) {
                                 holder.card.value = text.getText().toString().trim();
+                                holder.card.time = System.currentTimeMillis();
+                                if (holder.card.value.isEmpty()) holder.card.pinned = false;
                                 keep();
                                 fill(holder);
                             }
@@ -830,6 +832,15 @@ public class ShelfActivity extends Activity {
         }));
         if (card.type.equals(Shelf.GROUP) || card.type.equals(Shelf.NOTES))
             choices.add(new Ui.Choice(getString(R.string.card_apps), Ui.INK, false, editGroup(card.value)));
+        if (card.type.equals(Shelf.NOTE) && !card.value.isEmpty())
+            choices.add(new Ui.Choice(getString(card.pinned ? R.string.card_unpin : R.string.card_pin), Ui.INK, card.pinned, new Runnable() {
+                @Override
+                public void run() {
+                    card.pinned = !card.pinned;
+                    card.time = System.currentTimeMillis();
+                    keep();
+                }
+            }));
         choices.add(new Ui.Choice(getString(R.string.card_remove), RED, false, new Runnable() {
             @Override
             public void run() {

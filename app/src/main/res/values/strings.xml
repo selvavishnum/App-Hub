@@ -39,6 +39,9 @@
     <string name="widget_gone">This widget is no longer available</string>
     <string name="widget_failed">The widget was not added</string>
     <string name="card_note">Note</string>
+    <string name="card_pin">Pin to widgets</string>
+    <string name="card_unpin">Unpin from widgets</string>
+    <string name="pinned_note">Pinned note</string>
     <string name="card_clock">Clock</string>
     <string name="card_storage">Storage</string>
     <string name="card_ask">AI Compare</string>

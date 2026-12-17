@@ -22,6 +22,7 @@ final class Look {
 
     static void set(Context context, String key, boolean on) {
         prefs(context).edit().putBoolean(key, on).apply();
+        Store.changed(context);
     }
 
     /** 0, 1 or 2. */
@@ -31,5 +32,6 @@ final class Look {
 
     static void setStep(Context context, String key, int step) {
         prefs(context).edit().putInt(key, step).apply();
+        Store.changed(context);
     }
 }

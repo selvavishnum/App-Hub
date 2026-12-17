@@ -92,6 +92,7 @@ final class Apps {
 
     static void save(Context context, String group, List<String> ids) {
         prefs(context).edit().putString(key(group), TextUtils.join("\n", ids)).apply();
+        Store.changed(context);
     }
 
     static Set<String> pickedPackages(Context context, String group) {

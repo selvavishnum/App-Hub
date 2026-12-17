@@ -47,7 +47,13 @@ public class HubWidget extends AppWidgetProvider {
         for (Class<?> size : SIZES) {
             int[] ids = manager.getAppWidgetIds(new ComponentName(context, size));
             if (ids.length == 0) continue;
-            for (int id : ids) draw(context, manager, id);
+            for (int id : ids) {
+                try {
+                    draw(context, manager, id);
+                } catch (RuntimeException e) {
+                    // One widget that fails must not stop the others.
+                }
+            }
             manager.notifyAppWidgetViewDataChanged(ids, R.id.apps);
             manager.notifyAppWidgetViewDataChanged(ids, R.id.notes);
         }
@@ -93,7 +99,7 @@ public class HubWidget extends AppWidgetProvider {
         }
         RemoteViews views = new RemoteViews(context.getPackageName(), layout);
 
-        int count = NotifyService.notes(context, group).size();
+        int count = NotifyService.notes(context, group).size() + Notes.pinned(context).size();
         String title = Groups.get(group).title;
         views.setTextViewText(R.id.title, count == 0 ? title : title + " · " + count);
 

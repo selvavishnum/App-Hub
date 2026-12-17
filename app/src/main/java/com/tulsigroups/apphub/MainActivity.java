@@ -118,7 +118,7 @@ public class MainActivity extends Activity {
         });
         fill(R.id.size, Arrays.asList(getString(R.string.size_small), getString(R.string.size_medium),
                 getString(R.string.size_large), getString(R.string.size_full)), null);
-        spinner(R.id.size).setSelection(2);
+        spinner(R.id.size).setSelection(Store.lastSizeIndex(this));
         open(getIntent());
     }
 
@@ -229,6 +229,7 @@ public class MainActivity extends Activity {
     private boolean pin() {
         HubWidget.refresh(this); // the widgets that stand there take their own choice first
         Groups.setNext(this, group, view);
+        Store.setLastSize(this, spinner(R.id.size).getSelectedItemPosition());
         try {
             // Public since API 26, by reflection so that the project also builds with the SDK 23.
             Object asked = AppWidgetManager.class
