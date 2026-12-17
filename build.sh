@@ -16,5 +16,5 @@ build() { # module, package, versionCode, versionName, apk
   zipalign -f 4 "$out/raw.apk" "$out/aligned.apk"
   apksigner sign --ks test.keystore --ks-pass pass:android --out "$5" "$out/aligned.apk"
 }
-build app com.tulsigroups.apphub 4 4.0 AppHub.apk
+build app com.tulsigroups.apphub 5 5.0 AppHub.apk
 echo done

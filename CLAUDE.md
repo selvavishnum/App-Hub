@@ -5,7 +5,7 @@ This file carries over the decisions from the claude.ai chat where the apps were
 
 ## Status
 
-- App Hub 4.0 (`versionCode 4`) builds (Gradle and `build.sh`) and is signed. The AI Compare module was removed from the project.
+- App Hub 5.0 (`versionCode 5`) builds (Gradle and `build.sh`) and is signed. The AI Compare module was removed from the project.
 - Versions 2 to 4 have not been confirmed on a phone yet. Only App Hub 1.0 was seen running (widget with app icons).
 - Notification access was blocked on the owner's phone by Android's restricted settings for sideloaded apps.
   Fix on the phone: App info, ⋮, Allow restricted settings, then turn the access on. Not yet confirmed.
