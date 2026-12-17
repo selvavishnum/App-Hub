@@ -23,7 +23,8 @@ final class Shelf {
     static final int[] TONES = {0xFFFFFFFF, 0xFFF4F1EA, 0xFFEFE4D0, 0xFFE9EBEE, 0xFFF5E6E2, 0xFFE4EBF2, 0xFFDCD7CE, 0xFF1A1B1F};
 
     static final class Card {
-        final String type;
+        /** Changes only between GROUP (apps) and NOTES (notifications) of one group. */
+        String type;
         /** The group, the number of the widget, or the words of the note. */
         String value;
         int size;
@@ -34,6 +35,8 @@ final class Shelf {
         boolean pinned;
         /** Of the last edit. 0 for a card from before this field. */
         long time;
+        /** Kept, but not shown: the person can bring it back. */
+        boolean hidden;
 
         Card(String type, String value, int size, int tone) {
             this.type = type;
@@ -66,6 +69,7 @@ final class Shelf {
                 card.id = one.optLong("id", 0);
                 card.pinned = one.optBoolean("pinned", false);
                 card.time = one.optLong("time", 0);
+                card.hidden = one.optBoolean("hidden", false);
                 cards.add(card);
             }
         } catch (JSONException e) {
@@ -99,7 +103,7 @@ final class Shelf {
         try {
             for (Card card : cards)
                 list.put(new JSONObject().put("type", card.type).put("value", card.value).put("size", card.size)
-                        .put("tone", card.tone).put("id", card.id).put("pinned", card.pinned).put("time", card.time));
+                        .put("tone", card.tone).put("id", card.id).put("pinned", card.pinned).put("time", card.time).put("hidden", card.hidden));
         } catch (JSONException e) {
             return;
         }

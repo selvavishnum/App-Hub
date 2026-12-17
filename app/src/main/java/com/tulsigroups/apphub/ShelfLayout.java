@@ -98,6 +98,29 @@ public class ShelfLayout extends ViewGroup {
     void add(Holder holder) {
         order.add(holder);
         addView(holder);
+        holder.setVisibility(holder.card.hidden ? GONE : VISIBLE);
+    }
+
+    void setHidden(Holder holder, boolean hidden) {
+        holder.card.hidden = hidden;
+        holder.setVisibility(hidden ? GONE : VISIBLE);
+        requestLayout();
+    }
+
+    /** One step toward the front (-1) or the back (1), past the cards that are hidden. */
+    void step(Holder holder, int way) {
+        for (int to = order.indexOf(holder) + way; to >= 0 && to < order.size(); to += way) {
+            if (order.get(to).card.hidden) continue;
+            move(holder, to);
+            return;
+        }
+    }
+
+    /** The cards that stand on the shelf, in order. */
+    private List<Holder> shown() {
+        List<Holder> shown = new ArrayList<>();
+        for (Holder holder : order) if (!holder.card.hidden) shown.add(holder);
+        return shown;
     }
 
     void remove(Holder holder) {
@@ -137,19 +160,20 @@ public class ShelfLayout extends ViewGroup {
         return places;
     }
 
-    private int[] sizes() {
-        int[] sizes = new int[order.size()];
-        for (int i = 0; i < sizes.length; i++) sizes[i] = order.get(i).card.size;
+    private int[] sizes(List<Holder> shown) {
+        int[] sizes = new int[shown.size()];
+        for (int i = 0; i < sizes.length; i++) sizes[i] = shown.get(i).card.size;
         return sizes;
     }
 
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
         int width = MeasureSpec.getSize(widthSpec), half = (width - gap) / 2, rows = 0;
-        int[][] places = places(sizes());
+        List<Holder> shown = shown();
+        int[][] places = places(sizes(shown));
         for (int i = 0; i < places.length; i++) {
-            int size = order.get(i).card.size, high = size == Shelf.LARGE ? 2 : 1;
-            order.get(i).measure(MeasureSpec.makeMeasureSpec(size == Shelf.HALF ? half : width, MeasureSpec.EXACTLY),
+            int size = shown.get(i).card.size, high = size == Shelf.LARGE ? 2 : 1;
+            shown.get(i).measure(MeasureSpec.makeMeasureSpec(size == Shelf.HALF ? half : width, MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(half * high + gap * (high - 1), MeasureSpec.EXACTLY));
             rows = Math.max(rows, places[i][0] + high);
         }
@@ -159,16 +183,17 @@ public class ShelfLayout extends ViewGroup {
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         int half = (r - l - gap) / 2;
-        int[][] places = places(sizes());
+        List<Holder> shown = shown();
+        int[][] places = places(sizes(shown));
         for (int i = 0; i < places.length; i++) {
-            Holder holder = order.get(i);
+            Holder holder = shown.get(i);
             int x = places[i][1] * (half + gap), y = places[i][0] * (half + gap);
             holder.layout(x, y, x + holder.getMeasuredWidth(), y + holder.getMeasuredHeight());
         }
     }
 
     Holder at(float x, float y) {
-        for (Holder holder : order)
+        for (Holder holder : shown())
             if (x >= holder.getLeft() && x < holder.getRight() && y >= holder.getTop() && y < holder.getBottom()) return holder;
         return null;
     }

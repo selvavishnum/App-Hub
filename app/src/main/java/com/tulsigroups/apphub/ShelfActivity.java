@@ -57,7 +57,7 @@ public class ShelfActivity extends Activity {
     private static final int HOST = 7001, BIND = 1, CONFIGURE = 2, NO_ID = AppWidgetManager.INVALID_APPWIDGET_ID;
     private static final int WHITE = Ui.WHITE, RED = Ui.RED;
     /** What the settings page asks of the shelf. */
-    static final String DO = "do", ARRANGE = "arrange", ADD = "add", RESET = "reset", ALL_WHITE = "white";
+    static final String DO = "do", ARRANGE = "arrange", SECTIONS = "sections", ADD = "add", RESET = "reset", ALL_WHITE = "white";
 
     private AppWidgetManager manager;
     private AppWidgetHost host;
@@ -283,6 +283,9 @@ public class ShelfActivity extends Activity {
         switch (what) {
             case ARRANGE:
                 edit(true);
+                break;
+            case SECTIONS:
+                sections();
                 break;
             case ADD:
                 choose();
@@ -695,14 +698,14 @@ public class ShelfActivity extends Activity {
         key(cover, "‹", R.string.card_back, Gravity.BOTTOM | Gravity.START, new Runnable() {
             @Override
             public void run() {
-                shelf.move(holder, shelf.order.indexOf(holder) - 1);
+                shelf.step(holder, -1);
                 keep();
             }
         });
         key(cover, "›", R.string.card_next, Gravity.BOTTOM | Gravity.END, new Runnable() {
             @Override
             public void run() {
-                shelf.move(holder, shelf.order.indexOf(holder) + 1);
+                shelf.step(holder, 1);
                 keep();
             }
         });
@@ -832,6 +835,17 @@ public class ShelfActivity extends Activity {
         }));
         if (card.type.equals(Shelf.GROUP) || card.type.equals(Shelf.NOTES))
             choices.add(new Ui.Choice(getString(R.string.card_apps), Ui.INK, false, editGroup(card.value)));
+        // Banking never shows notifications on the shelf, so it has no other view.
+        if ((card.type.equals(Shelf.GROUP) || card.type.equals(Shelf.NOTES)) && !card.value.equals(Groups.BANKING))
+            choices.add(new Ui.Choice(getString(R.string.card_view), Ui.INK, false, new Runnable() {
+                @Override
+                public void run() {
+                    List<Ui.Choice> views = new ArrayList<>();
+                    views.add(new Ui.Choice(getString(R.string.view_apps), Ui.INK, card.type.equals(Shelf.GROUP), view(holder, Shelf.GROUP)));
+                    views.add(new Ui.Choice(getString(R.string.view_notes), Ui.INK, card.type.equals(Shelf.NOTES), view(holder, Shelf.NOTES)));
+                    Ui.sheet(ShelfActivity.this, getString(R.string.card_view), views);
+                }
+            }));
         if (card.type.equals(Shelf.NOTE) && !card.value.isEmpty())
             choices.add(new Ui.Choice(getString(card.pinned ? R.string.card_unpin : R.string.card_pin), Ui.INK, card.pinned, new Runnable() {
                 @Override
@@ -848,6 +862,70 @@ public class ShelfActivity extends Activity {
             }
         }));
         Ui.sheet(this, title(card), choices);
+    }
+
+    /** The same group, shown as its apps or as its notifications. */
+    private Runnable view(final ShelfLayout.Holder holder, final String type) {
+        return new Runnable() {
+            @Override
+            public void run() {
+                if (holder.card.type.equals(type)) return;
+                holder.card.type = type;
+                // A list of notifications needs the width.
+                if (type.equals(Shelf.NOTES) && holder.card.size == Shelf.HALF) holder.card.size = Shelf.WIDE;
+                fill(holder);
+                shelf.requestLayout();
+                keep();
+            }
+        };
+    }
+
+    // ---- Sections: show, hide and order, as a list
+
+    private void sections() {
+        Arranger.show(this, new Arranger.Host() {
+            @Override
+            public List<Shelf.Card> cards() {
+                List<Shelf.Card> cards = new ArrayList<>();
+                for (ShelfLayout.Holder holder : shelf.order) cards.add(holder.card);
+                return cards;
+            }
+
+            @Override
+            public String title(Shelf.Card card) {
+                switch (card.type) {
+                    case Shelf.GROUP:
+                        return Groups.get(card.value).title + " · " + getString(R.string.view_apps);
+                    case Shelf.NOTES:
+                        return Groups.get(card.value).title + " · " + getString(R.string.view_notes);
+                    case Shelf.NOTE:
+                        String first = card.value.trim().split("\\n")[0];
+                        return first.isEmpty() ? getString(R.string.card_note) : getString(R.string.card_note) + " · " + first;
+                    default:
+                        return ShelfActivity.this.title(card);
+                }
+            }
+
+            @Override
+            public void move(Shelf.Card card, int to) {
+                for (ShelfLayout.Holder holder : shelf.order)
+                    if (holder.card == card) {
+                        shelf.move(holder, to);
+                        break;
+                    }
+                keep();
+            }
+
+            @Override
+            public void hide(Shelf.Card card, boolean hidden) {
+                for (ShelfLayout.Holder holder : shelf.order)
+                    if (holder.card == card) {
+                        shelf.setHidden(holder, hidden);
+                        break;
+                    }
+                keep();
+            }
+        });
     }
 
     private String title(Shelf.Card card) {
@@ -948,6 +1026,13 @@ public class ShelfActivity extends Activity {
             @Override
             void take() {
                 chooseApp();
+            }
+        });
+        entries.add(new Entry(getString(R.string.shelf_groups), getString(R.string.shelf_groups_more),
+                getDrawable(android.R.drawable.ic_menu_sort_by_size)) {
+            @Override
+            void take() {
+                sections();
             }
         });
         for (final Groups.Group group : Groups.ALL) {

@@ -74,6 +74,7 @@ public class SettingsActivity extends Activity {
         line(box, R.string.s_white, getString(R.string.s_white_more), shelf(ShelfActivity.ALL_WHITE));
 
         box = section(R.string.s_shelf);
+        line(box, R.string.shelf_groups, getString(R.string.shelf_groups_more), shelf(ShelfActivity.SECTIONS));
         line(box, R.string.s_arrange, getString(R.string.s_arrange_more), shelf(ShelfActivity.ARRANGE));
         line(box, R.string.shelf_add, getString(R.string.s_add_more), shelf(ShelfActivity.ADD));
         line(box, R.string.s_reset, getString(R.string.s_reset_more), new Runnable() {
