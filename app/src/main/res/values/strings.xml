@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">App Hub</string>
+    <string name="settings">Change this widget</string>
+    <string name="setup_title">Turn on notifications in 2 steps</string>
+    <string name="setup_text">1. Open App info, tap ⋮ at the top right, then Allow restricted settings. Your phone may ask for your fingerprint or PIN.\n2. Come back, tap Turn on access and switch it on.</string>
+    <string name="app_info">1. App info</string>
+    <string name="notify_off">2. Turn on access</string>
+    <string name="group">Group</string>
+    <string name="view">Show</string>
+    <string name="size">Size</string>
+    <string name="view_mix">Apps and notifications</string>
+    <string name="view_apps">Apps only</string>
+    <string name="view_notes">Notifications only</string>
+    <string name="size_small">Small 2×2</string>
+    <string name="size_medium">Medium 4×2</string>
+    <string name="size_large">Large 4×4</string>
+    <string name="size_full">Extra large 4×6</string>
+    <string name="search">Search apps</string>
+    <string name="add_widget">Add widget</string>
+    <string name="finish">Done</string>
+    <string name="pin_failed">Press and hold the Home screen, then Widgets, then App Hub</string>
+    <string name="move_up">Move up</string>
+    <string name="no_apps">Tap to choose apps</string>
+    <string name="no_notifications">No new notifications</string>
+    <string name="allow_notifications">Tap to turn on notifications</string>
+    <string name="not_installed">This app could not be opened</string>
+    <string name="ask_all">Ask all AIs</string>
+    <string name="need_compare">Install the AI Compare app first</string>
+    <string name="bank_hidden">New notification</string>
+    <string name="shelf_tile">App Hub Shelf</string>
+    <string name="shelf_settings">Settings</string>
+    <string name="shelf_color">Background</string>
+    <string name="shelf_add">Add a card</string>
+    <string name="shelf_help">Hold a card and drag it to move. Tap ✓ when you are done.</string>
+    <string name="other_widgets">Widgets from other apps</string>
+    <string name="other_widgets_more">Weather, Calendar, Music and more</string>
+    <string name="widget_count">Widgets: %1$d</string>
+    <string name="widget_gone">This widget is no longer available</string>
+    <string name="widget_failed">The widget was not added</string>
+    <string name="card_note">Note</string>
+    <string name="card_clock">Clock</string>
+    <string name="card_storage">Storage</string>
+    <string name="card_ask">AI Compare</string>
+    <string name="storage_free">free</string>
+    <string name="note_hint">Tap to write</string>
+    <string name="card_remove">Remove</string>
+    <string name="card_size">Size</string>
+    <string name="card_back">Move back</string>
+    <string name="card_next">Move forward</string>
+    <string name="card_color">Colour</string>
+    <string name="card_move">Move</string>
+    <string name="card_apps">Choose apps</string>
+    <string name="card_edit">Edit note</string>
+    <string name="half">Small</string>
+    <string name="wide">Wide</string>
+    <string name="large">Large</string>
+    <string name="drop_remove">Drop here to remove</string>
+    <string name="note_ask">Remove this note and its text?</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="back">Back</string>
+    <string name="settings_title">Settings</string>
+    <string name="s_notifications">Notifications</string>
+    <string name="s_access">Notification access</string>
+    <string name="s_access_on">On</string>
+    <string name="s_access_off">Off. Tap to set it up</string>
+    <string name="s_texts">Show message text</string>
+    <string name="s_texts_more">Off hides names and messages on the shelf and widgets</string>
+    <string name="s_badges">Show count badges</string>
+    <string name="s_look">Appearance</string>
+    <string name="s_corners">Card corners</string>
+    <string name="s_sharp">Slim</string>
+    <string name="s_soft">Soft</string>
+    <string name="s_round">Round</string>
+    <string name="s_icons">Icon size on the shelf</string>
+    <string name="s_small">Small</string>
+    <string name="s_medium">Medium</string>
+    <string name="s_large">Large</string>
+    <string name="s_names">Show app names</string>
+    <string name="s_white">Make all cards white</string>
+    <string name="s_white_more">Clears the colour of every card</string>
+    <string name="s_shelf">Shelf</string>
+    <string name="s_arrange">Arrange cards</string>
+    <string name="s_arrange_more">Move, resize, colour or remove</string>
+    <string name="s_add_more">App groups, tools or widgets from other apps</string>
+    <string name="s_reset">Reset shelf</string>
+    <string name="s_reset_more">Back to the first layout</string>
+    <string name="s_reset_ask">Reset the shelf? Your cards and notes will be removed.</string>
+    <string name="s_reset_yes">Reset shelf</string>
+    <string name="s_home">Home screen</string>
+    <string name="s_groups">App groups and Home screen widgets</string>
+    <string name="s_groups_more">Choose the apps in each group and add widgets</string>
+    <string name="s_about">About</string>
+    <string name="s_about_more">Version 4.0. Notifications never leave this phone.</string>
+    <string-array name="grounds">
+        <item>Pearl</item>
+        <item>White</item>
+        <item>Ivory</item>
+        <item>Silver</item>
+        <item>Champagne</item>
+        <item>Ice</item>
+        <item>Blush</item>
+        <item>Onyx</item>
+    </string-array>
+    <string-array name="tones">
+        <item>White</item>
+        <item>Pearl</item>
+        <item>Champagne</item>
+        <item>Silver</item>
+        <item>Blush</item>
+        <item>Ice</item>
+        <item>Stone</item>
+        <item>Onyx</item>
+    </string-array>
+</resources>

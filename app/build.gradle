@@ -1,0 +1,15 @@
+plugins { id "com.android.application" }
+android {
+    namespace "com.tulsigroups.apphub"
+    compileSdk 34
+    defaultConfig {
+        applicationId "com.tulsigroups.apphub"
+        minSdk 26
+        targetSdk 33
+        versionCode 4
+        versionName "4.0"
+    }
+    signingConfigs { test { storeFile rootProject.file("test.keystore"); storePassword "android"; keyAlias "apphub"; keyPassword "android" } }
+    buildTypes { debug { signingConfig signingConfigs.test } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+}

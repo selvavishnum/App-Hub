@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AI Compare</string>
+    <string name="question">Type your question</string>
+    <string name="ask">Ask all AIs</string>
+    <string name="compare">Compare the answers</string>
+    <string name="result">Final result</string>
+    <string name="copy">Copy</string>
+    <string name="key">API key</string>
+    <string name="key_ok">API key ✓</string>
+    <string name="open">Ask in app</string>
+    <string name="paste">Paste answer</string>
+    <string name="no_key">No API key. Tap Ask in app, copy the answer there, then tap Paste answer here.</string>
+    <string name="working">Researching…</string>
+    <string name="comparing">Comparing the answers…</string>
+    <string name="write_first">Type a question first</string>
+    <string name="none_keyed">No API keys yet. Use Ask in app for each AI.</string>
+    <string name="need_two">Two answers are needed to compare</string>
+    <string name="copied">Copied. You can paste it in the app.</string>
+    <string name="empty_clip">Copy the answer first</string>
+    <string name="not_installed">This app is not on your phone</string>
+    <string name="key_hint">API key</string>
+    <string name="model_hint">Model</string>
+    <string name="key_note">The key is encrypted and stays on this phone. The AI company may charge your account for each question.\n\nGet a key: %1$s</string>
+    <string name="save">Save</string>
+    <string name="delete">Remove key</string>
+    <string name="cancel">Cancel</string>
+    <string name="key_failed">The key could not be saved</string>
+    <string name="no_answer">No answer came back</string>
+    <string name="no_search">(Answered without web search)</string>
+    <string name="judge">Compared by %1$s</string>
+    <string name="check">AI answers can be wrong. Check anything important.</string>
+</resources>
