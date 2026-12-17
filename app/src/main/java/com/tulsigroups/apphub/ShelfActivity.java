@@ -59,7 +59,7 @@ public class ShelfActivity extends Activity {
     private static final int HOST = 7001, BIND = 1, CONFIGURE = 2, NO_ID = AppWidgetManager.INVALID_APPWIDGET_ID;
     private static final int WHITE = Ui.WHITE, RED = Ui.RED;
     /** What the settings page asks of the shelf. */
-    static final String DO = "do", ARRANGE = "arrange", SECTIONS = "sections", ADD = "add", RESET = "reset", ALL_WHITE = "white";
+    static final String DO = "do", ARRANGE = "arrange", SECTIONS = "sections", STEPS = "steps", ADD = "add", RESET = "reset", ALL_WHITE = "white";
 
     private AppWidgetManager manager;
     private AppWidgetHost host;
@@ -78,6 +78,8 @@ public class ShelfActivity extends Activity {
     private final List<Apps.App> all = new ArrayList<>();
     /** What the notification service calls while this screen is open. Cleared only by the screen that set it. */
     private Runnable watching;
+    private Steps.Watch stepWatch;
+    private static final int ASK_STEPS = 41;
     private final List<Dialog> open = new ArrayList<>();
     private final Map<String, Bitmap> icons = new HashMap<>();
     private boolean editing;
@@ -215,6 +217,13 @@ public class ShelfActivity extends Activity {
             }
         };
         NotifyService.watcher = watching;
+        if (stepWatch == null) stepWatch = new Steps.Watch(this, new Runnable() {
+            @Override
+            public void run() {
+                refillSteps();
+            }
+        });
+        startSteps();
     }
 
     @Override
@@ -249,6 +258,7 @@ public class ShelfActivity extends Activity {
     @Override
     protected void onStop() {
         if (NotifyService.watcher == watching) NotifyService.watcher = null;
+        if (stepWatch != null) stepWatch.stop(); // the sensor is let go as the screen goes
         watching = null;
         try {
             host.stopListening();
@@ -301,6 +311,9 @@ public class ShelfActivity extends Activity {
                 break;
             case SECTIONS:
                 sections();
+                break;
+            case STEPS:
+                if (Steps.status(this) == Steps.NEEDS_PERMISSION) askSteps();
                 break;
             case ADD:
                 choose();
@@ -444,6 +457,9 @@ public class ShelfActivity extends Activity {
                 break;
             case Shelf.CLOCK:
                 content = clock(card);
+                break;
+            case Shelf.STEPS:
+                content = steps(holder);
                 break;
             case Shelf.STORAGE:
                 content = storage();
@@ -748,6 +764,108 @@ public class ShelfActivity extends Activity {
             @Override
             public void run() {
                 editNote(holder);
+            }
+        });
+        return box;
+    }
+
+    // ---- Steps
+
+    /** Starts reading the counter, if the phone has one and the person allowed it. */
+    private void startSteps() {
+        if (stepWatch != null) stepWatch.start();
+        Steps.schedule(this);
+    }
+
+    private void refillSteps() {
+        if (dragged != null || isDestroyed()) return;
+        for (ShelfLayout.Holder holder : new ArrayList<>(shelf.order))
+            if (holder.card.type.equals(Shelf.STEPS)) fill(holder);
+    }
+
+    /** Asked when the person taps the card, not at the start. After two refusals Android does not ask: App info then. */
+    private void askSteps() {
+        if (Steps.status(this) == Steps.NO_SENSOR) return;
+        if (Steps.granted(this)) {
+            startSteps();
+            return;
+        }
+        if (Steps.asked(this) && !shouldShowRequestPermissionRationale(Steps.PERMISSION)) {
+            Apps.openAppInfo(this);
+            return;
+        }
+        Steps.setAsked(this);
+        try {
+            requestPermissions(new String[]{Steps.PERMISSION}, ASK_STEPS);
+        } catch (RuntimeException e) {
+            Apps.openAppInfo(this);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        if (code != ASK_STEPS) return;
+        startSteps();
+        refillSteps();
+        Store.changed(this);
+    }
+
+    private View steps(final ShelfLayout.Holder holder) {
+        LinearLayout box = titled(getString(R.string.card_steps), null);
+        int status = Steps.status(this);
+        if (status == Steps.NO_SENSOR) {
+            box.addView(hint(R.string.steps_none, null), new LinearLayout.LayoutParams(-1, 0, 1));
+            return box;
+        }
+        if (status == Steps.NEEDS_PERMISSION) {
+            boolean closed = Steps.asked(this) && !shouldShowRequestPermissionRationale(Steps.PERMISSION);
+            box.addView(hint(closed ? R.string.steps_denied : R.string.steps_allow, new Runnable() {
+                @Override
+                public void run() {
+                    askSteps();
+                }
+            }), new LinearLayout.LayoutParams(-1, 0, 1));
+            return box;
+        }
+        int today = Steps.today(this), goal = Steps.goal(this);
+        TextView count = words(Steps.format(today), holder.card.size == Shelf.HALF ? 28 : 40, ink, true);
+        count.setPadding(dp(4), dp(4), 0, 0);
+        box.addView(single(count));
+        TextView of = words(getString(R.string.steps_of, Steps.format(goal), Steps.percent(this)), 13, soft, false);
+        of.setPadding(dp(4), 0, 0, dp(10));
+        box.addView(of);
+        ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(1000);
+        bar.setProgress((int) Math.min(1000, today * 1000L / goal));
+        bar.setProgressTintList(ColorStateList.valueOf(0xFFB08D57)); // gold, as the storage card
+        box.addView(bar, new LinearLayout.LayoutParams(-1, dp(14)));
+        if (holder.card.size == Shelf.LARGE) {
+            // The last seven days, today on the right.
+            int[] week = Steps.week(this);
+            int top = goal;
+            for (int day : week) top = Math.max(top, day);
+            LinearLayout bars = row();
+            bars.setGravity(Gravity.BOTTOM);
+            bars.setPadding(0, dp(12), 0, 0);
+            for (int i = 0; i < week.length; i++) {
+                View one = new View(this);
+                one.setBackground(round(i == week.length - 1 ? 0xFFB08D57 : 0x66B08D57, 4));
+                LinearLayout.LayoutParams room = new LinearLayout.LayoutParams(0, Math.max(dp(3), dp(56) * week[i] / top), 1);
+                room.setMargins(dp(2), 0, dp(2), 0);
+                bars.addView(one, room);
+            }
+            box.addView(bars, new LinearLayout.LayoutParams(-1, dp(68)));
+        }
+        tap(box, new Runnable() {
+            @Override
+            public void run() {
+                Steps.chooseGoal(ShelfActivity.this, new Runnable() {
+                    @Override
+                    public void run() {
+                        refillSteps();
+                    }
+                });
             }
         });
         return box;
@@ -1115,6 +1233,8 @@ public class ShelfActivity extends Activity {
                 return getString(R.string.card_note);
             case Shelf.CLOCK:
                 return getString(R.string.card_clock);
+            case Shelf.STEPS:
+                return getString(R.string.card_steps);
             case Shelf.STORAGE:
                 return getString(R.string.card_storage);
             case Shelf.ASK:
@@ -1221,6 +1341,7 @@ public class ShelfActivity extends Activity {
         entries.add(card(getString(R.string.card_note), null, own, Shelf.NOTE, "", Shelf.HALF));
         entries.add(card(getString(R.string.card_clock), null, own, Shelf.CLOCK, "", Shelf.HALF));
         entries.add(card(getString(R.string.card_storage), null, own, Shelf.STORAGE, "", Shelf.HALF));
+        entries.add(card(getString(R.string.card_steps), null, own, Shelf.STEPS, "", Shelf.HALF));
         entries.add(card(getString(R.string.card_ask), null, own, Shelf.ASK, "", Shelf.HALF));
         list(getString(R.string.shelf_add), entries);
     }

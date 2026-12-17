@@ -15,7 +15,7 @@ import java.util.Set;
 /** What stands on the shelf, in order. */
 final class Shelf {
     static final String WIDGET = "widget", GROUP = "group", NOTES = "notes", NOTE = "note",
-            CLOCK = "clock", STORAGE = "storage", ASK = "ask";
+            CLOCK = "clock", STORAGE = "storage", ASK = "ask", STEPS = "steps";
     /** Half a row, a whole row, a whole row of double height. */
     static final int HALF = 0, WIDE = 1, LARGE = 2;
 
@@ -78,8 +78,21 @@ final class Shelf {
         // The colors of the first shelf were dark. An old card comes over in white.
         if (!prefs(context).getBoolean("white", false)) for (Card card : cards) card.tone = 0;
         // A card from before the numbers gets one now, and keeps it.
-        if (number(cards)) save(context, cards);
+        boolean added = addSteps(context, cards);
+        if (number(cards) || added) save(context, cards);
         return cards;
+    }
+
+    /**
+     * A shelf that was saved before the Steps card existed gets it once, after the storage card.
+     * Later the person can hide or remove it: it does not come back, because every save sets the mark.
+     */
+    private static boolean addSteps(Context context, List<Card> cards) {
+        if (prefs(context).getBoolean("steps", false)) return false;
+        int at = cards.size();
+        for (int i = 0; i < cards.size(); i++) if (STORAGE.equals(cards.get(i).type)) at = i + 1;
+        cards.add(at, new Card(STEPS, "", HALF, 0));
+        return true;
     }
 
     /** Gives each card without a number, or with a double, its own. True if any was given. */
@@ -107,7 +120,7 @@ final class Shelf {
         } catch (JSONException e) {
             return;
         }
-        prefs(context).edit().putString("cards", list.toString()).putBoolean("white", true).apply();
+        prefs(context).edit().putString("cards", list.toString()).putBoolean("white", true).putBoolean("steps", true).apply();
         Store.changed(context);
     }
 
@@ -117,6 +130,7 @@ final class Shelf {
         cards.add(new Card(CLOCK, "", HALF, 0));
         cards.add(new Card(STORAGE, "", HALF, 0));
         cards.add(new Card(NOTES, Groups.SOCIAL, WIDE, 0));
+        cards.add(new Card(STEPS, "", HALF, 0));
         for (Groups.Group group : Groups.ALL) {
             if (group.id.equals(Groups.MY) || Apps.picked(context, group.id).isEmpty()) continue;
             cards.add(new Card(GROUP, group.id, HALF, 0));

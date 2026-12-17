@@ -47,6 +47,16 @@
     <string name="widget_gone">This widget is no longer available</string>
     <string name="widget_failed">The widget was not added</string>
     <string name="card_note">Note</string>
+    <string name="card_steps">Steps</string>
+    <string name="steps_of">of %1$s steps · %2$d%%</string>
+    <string name="steps_allow">Tap to allow step counting</string>
+    <string name="steps_denied">Step counting is off. Tap to open App info</string>
+    <string name="steps_none">This phone has no step counter</string>
+    <string name="steps_chip">Steps %1$s</string>
+    <string name="steps_chip_allow">Allow steps</string>
+    <string name="steps_title">%1$s steps</string>
+    <string name="steps_goal_choice">%1$s steps</string>
+    <string name="s_goal">Daily step goal</string>
     <string name="note_write">Write a note…</string>
     <string name="note_checklist">Checklist</string>
     <string name="note_plain">Plain text</string>

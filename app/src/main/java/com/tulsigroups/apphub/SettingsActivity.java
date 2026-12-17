@@ -83,6 +83,17 @@ public class SettingsActivity extends Activity {
         line(box, R.string.shelf_groups, getString(R.string.shelf_groups_more), shelf(ShelfActivity.SECTIONS));
         line(box, R.string.s_arrange, getString(R.string.s_arrange_more), shelf(ShelfActivity.ARRANGE));
         line(box, R.string.shelf_add, getString(R.string.s_add_more), shelf(ShelfActivity.ADD));
+        line(box, R.string.s_goal, getString(R.string.steps_goal_choice, Steps.format(Steps.goal(this))), new Runnable() {
+            @Override
+            public void run() {
+                Steps.chooseGoal(SettingsActivity.this, new Runnable() {
+                    @Override
+                    public void run() {
+                        build();
+                    }
+                });
+            }
+        });
         line(box, R.string.s_reset, getString(R.string.s_reset_more), new Runnable() {
             @Override
             public void run() {

@@ -23,6 +23,12 @@ This file carries over the decisions from the claude.ai chat where the apps were
 - `OpenActivity`: opens an app, a notification, or a page inside an app.
 - `Groups`: My apps, Social, AI, Shopping, Music, Banking, Entertainment, Education, with known package names.
 - `ShelfTile`: quick settings tile. `Ui`: shared colors and the bottom sheet.
+- `Steps`, `StepReceiver`: the Steps card (on by default, also added once to shelves saved before it existed). Reads `TYPE_STEP_COUNTER`,
+  which counts by itself since the phone started, so no service runs: the total is read while the shelf is open, when a widget updates,
+  and by one inexact alarm at about 23:57 so that the evening stays with its day. Today's steps are the change since the last reading;
+  a lower total means the phone restarted. Days are kept as `yyyyMMdd` (last 14). The goal defaults to 8,000 and is set on the card or in Settings.
+  `ACTIVITY_RECOGNITION` is asked when the person taps the card (never at start); after two refusals the tap opens App info.
+  The My apps widget shows a "Steps" key, or the count in its title when it is too small for keys.
 
 ## Rules
 
@@ -34,6 +40,7 @@ This file carries over the decisions from the claude.ai chat where the apps were
 - Keep both package names and the signing key, or updates will not install over the old version.
 - Raise `versionCode` in `app/build.gradle` and `build.sh` for each release.
 - Keep the stored preference keys, so that an update does not lose the person's cards and groups.
+- Step data stays on the phone and App Hub has no INTERNET permission. Do not add a service, wake-lock or foreground notification for steps.
 
 ## Build
 

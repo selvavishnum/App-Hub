@@ -3,6 +3,10 @@
 
     <!-- INTERNET permission is left out on purpose: notifications never leave the phone. -->
 
+    <!-- Steps: the counter of the phone. Asked at a tap on the Steps card, from Android 10. Nothing leaves the phone. -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
+
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -104,6 +108,11 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/hub_full" />
         </receiver>
+
+        <!-- One alarm near midnight reads the step counter. Not reachable from other apps. -->
+        <receiver
+            android:name=".StepReceiver"
+            android:exported="false" />
 
         <service
             android:name=".HubItemsService"

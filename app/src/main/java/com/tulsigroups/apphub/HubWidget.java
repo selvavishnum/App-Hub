@@ -60,9 +60,22 @@ public class HubWidget extends AppWidgetProvider {
     }
 
     @Override
-    public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
+    public void onUpdate(final Context context, AppWidgetManager manager, int[] ids) {
         NotifyService.reconnect(context);
         refresh(context);
+        // One reading of the step counter, then the widgets are drawn with the new count. Nothing stays running.
+        final PendingResult result = goAsync();
+        Steps.schedule(context);
+        Steps.sampleOnce(context, new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    refresh(context);
+                } finally {
+                    result.finish();
+                }
+            }
+        });
     }
 
     @Override
@@ -101,7 +114,11 @@ public class HubWidget extends AppWidgetProvider {
 
         int count = NotifyService.notes(context, group).size() + Notes.pinned(context).size();
         String title = Groups.get(group).title;
-        views.setTextViewText(R.id.title, count == 0 ? title : title + " · " + count);
+        String line = count == 0 ? title : title + " · " + count;
+        // A widget with no room for the keys shows the steps in its title instead.
+        if (group.equals(Groups.MY) && !chipped && Steps.status(context) == Steps.READY)
+            line += " · " + context.getString(R.string.steps_title, Steps.format(Steps.today(context)));
+        views.setTextViewText(R.id.title, line);
 
         // One key for each widget, so that each opens its own settings.
         PendingIntent settings = PendingIntent.getActivity(context, 1000 + id,
@@ -129,7 +146,11 @@ public class HubWidget extends AppWidgetProvider {
             String[] chip = chips.get(i);
             Intent go = new Intent(context, OpenActivity.class).setAction("open:" + chip[0] + ":" + chip[2])
                     .putExtra(OpenActivity.PACKAGE, chip[0]).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            if (chip[2] != null) go.putExtra(OpenActivity.LINK, chip[2]);
+            if (chip[0].equals(context.getPackageName()))
+                // The steps key: the shelf asks for the permission there, since a widget cannot.
+                go = new Intent(context, ShelfActivity.class).setAction("hub.steps").putExtra(ShelfActivity.DO, ShelfActivity.STEPS)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            else if (chip[2] != null) go.putExtra(OpenActivity.LINK, chip[2]);
             views.setTextViewText(keys[i], chip[1]);
             views.setOnClickPendingIntent(keys[i], PendingIntent.getActivity(context, 3, go,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
@@ -152,6 +173,12 @@ public class HubWidget extends AppWidgetProvider {
         List<String[]> chips = new ArrayList<>();
         if (group.equals(Groups.AI)) {
             chips.add(new String[]{OpenActivity.COMPARE, context.getString(R.string.ask_all), null});
+        } else if (group.equals(Groups.MY)) {
+            int status = Steps.status(context);
+            if (status != Steps.NO_SENSOR)
+                chips.add(new String[]{context.getPackageName(), status == Steps.READY
+                        ? context.getString(R.string.steps_chip, Steps.format(Steps.today(context)))
+                        : context.getString(R.string.steps_chip_allow), null});
         } else if (group.equals(Groups.SOCIAL)) {
             for (String[] one : SHORTS)
                 if (context.getPackageManager().getLaunchIntentForPackage(one[0]) != null) chips.add(one);
