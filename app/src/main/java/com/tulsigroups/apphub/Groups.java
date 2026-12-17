@@ -10,6 +10,8 @@ import java.util.Locale;
 /** The groups of apps, and which group and view each widget shows. */
 final class Groups {
     static final String MY = "my";
+    /** Its apps are chosen by use: see Usage. */
+    static final String FREQUENT = "frequent";
     static final String SOCIAL = "social";
     static final String AI = "ai";
     static final String BANKING = "banking";
@@ -47,6 +49,7 @@ final class Groups {
     static final List<Group> ALL = Arrays.asList(
             new Group(MY, "My apps", NONE, "com.facebook.katana", "com.instagram.android", "com.whatsapp",
                     "com.whatsapp.w4b", "com.google.android.youtube", "com.arthanote.app"),
+            new Group(FREQUENT, "Frequent", NONE),
             new Group(SOCIAL, "Social", NONE, "com.instagram.android", "com.facebook.katana",
                     "com.google.android.youtube", "com.whatsapp", "com.whatsapp.w4b", "com.linkedin.android",
                     "com.twitter.android", "com.instagram.barcelona", "org.telegram.messenger",

@@ -5,7 +5,7 @@ This file carries over the decisions from the claude.ai chat where the apps were
 
 ## Status
 
-- App Hub 5.1 (`versionCode 6`) builds (Gradle and `build.sh`) and is signed. The AI Compare module, its shelf card and its widget key were removed; a saved card of that kind is dropped when the shelf loads.
+- App Hub 5.2 (`versionCode 7`) builds (Gradle and `build.sh`) and is signed. The AI Compare module, its shelf card and its widget key were removed; a saved card of that kind is dropped when the shelf loads.
 - Versions 2 to 4 have not been confirmed on a phone yet. Only App Hub 1.0 was seen running (widget with app icons).
 - Notification access was blocked on the owner's phone by Android's restricted settings for sideloaded apps.
   Fix on the phone: App info, ⋮, Allow restricted settings, then turn the access on. Not yet confirmed.
@@ -23,6 +23,12 @@ This file carries over the decisions from the claude.ai chat where the apps were
 - `OpenActivity`: opens an app, a notification, or a page inside an app.
 - `Groups`: My apps, Social, AI, Shopping, Music, Banking, Entertainment, Education, with known package names.
 - `ShelfTile`: quick settings tile. `Ui`: shared colors and the bottom sheet.
+- `Usage`: the Frequent apps group (on by default, also added once to shelves saved before it existed). Counts apps opened from the Hub
+  (shelf, search, widget app grid) in `cacheDir/app_usage_cache.json` as `{p: package, n: launches, t: last time, s: score at t}`.
+  Score: each launch adds 1 and a score halves every 7 days. At most 60 apps, written whole through a side file, read as empty if missing or damaged.
+  Work runs on one worker thread that ends when idle. The group shows pinned apps (ticked in the picker), then the best ranked, then "My apps" as a start;
+  hidden apps and the on/off switch live in preferences, since a cache can be cleared. Optional: with "usage access" from Settings it also seeds from the last 7 days
+  (`PACKAGE_USAGE_STATS`, which Play restricts: remove it from the manifest and `Usage.seed` for a Play build).
 - `Steps`, `StepReceiver`: the Steps card (on by default, also added once to shelves saved before it existed). Reads `TYPE_STEP_COUNTER`,
   which counts by itself since the phone started, so no service runs: the total is read while the shelf is open, when a widget updates,
   and by one inexact alarm at about 23:57 so that the evening stays with its day. Today's steps are the change since the last reading;

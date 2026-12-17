@@ -71,7 +71,19 @@ final class Apps {
         return Groups.MY.equals(group) ? "apps" : "apps_" + group;
     }
 
+    /** What the person ticked. For the group Frequent these are the pinned apps: the rest is filled by use. */
+    static synchronized List<String> pinned(Context context, String group) {
+        String saved = prefs(context).getString(key(group), "");
+        return saved == null || saved.isEmpty() ? new ArrayList<String>() : new ArrayList<>(Arrays.asList(saved.split("\n")));
+    }
+
+    /** For the picker: the ticks. Frequent shows its pins only, so that saving never turns its suggestions into pins. */
+    static List<String> chosen(Context context, String group) {
+        return Groups.FREQUENT.equals(group) ? pinned(context, group) : picked(context, group);
+    }
+
     static synchronized List<String> picked(Context context, String group) {
+        if (Groups.FREQUENT.equals(group)) return Usage.frequent(context);
         String saved = prefs(context).getString(key(group), null);
         if (saved != null) {
             return saved.isEmpty() ? new ArrayList<String>() : new ArrayList<>(Arrays.asList(saved.split("\n")));

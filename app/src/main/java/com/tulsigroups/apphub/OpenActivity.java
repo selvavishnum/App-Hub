@@ -53,6 +53,7 @@ public class OpenActivity extends Activity {
         if (launch == null) return false;
         try {
             startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            if (component != null) Usage.launched(this, component.getPackageName());
             return true;
         } catch (RuntimeException e) {
             return false;

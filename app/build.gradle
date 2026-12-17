@@ -6,8 +6,8 @@ android {
         applicationId "com.tulsigroups.apphub"
         minSdk 26
         targetSdk 33
-        versionCode 6
-        versionName "5.1"
+        versionCode 7
+        versionName "5.2"
     }
     signingConfigs { test { storeFile rootProject.file("test.keystore"); storePassword "android"; keyAlias "apphub"; keyPassword "android" } }
     buildTypes {

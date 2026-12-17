@@ -103,7 +103,7 @@ public class MainActivity extends Activity {
                 group = chosen;
                 view = Groups.usualView(group);
                 spinner(R.id.view).setSelection(Arrays.asList(Groups.VIEWS).indexOf(view));
-                picked = Apps.picked(MainActivity.this, group);
+                picked = Apps.chosen(MainActivity.this, group);
                 filter();
                 keep();
             }
@@ -142,7 +142,7 @@ public class MainActivity extends Activity {
             group = Groups.get(intent.getStringExtra(GROUP)).id;
             view = Groups.usualView(group);
         }
-        picked = Apps.picked(this, group);
+        picked = Apps.chosen(this, group);
         spinner(R.id.group).setSelection(Groups.ALL.indexOf(Groups.get(group)));
         spinner(R.id.view).setSelection(Math.max(0, Arrays.asList(Groups.VIEWS).indexOf(view)));
         findViewById(R.id.size_row).setVisibility(editing ? View.GONE : View.VISIBLE);

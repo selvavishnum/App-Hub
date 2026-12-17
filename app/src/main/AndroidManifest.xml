@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- INTERNET permission is left out on purpose: notifications never leave the phone. -->
 
     <!-- Steps: the counter of the phone. Asked at a tap on the Steps card, from Android 10. Nothing leaves the phone. -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
+
+    <!-- Optional: the person may give "usage access" in Settings, and App Hub then also learns from the last 7 days. Without it nothing changes. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
 
     <queries>
         <intent>

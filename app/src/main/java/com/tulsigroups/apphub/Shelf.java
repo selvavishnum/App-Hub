@@ -98,11 +98,22 @@ final class Shelf {
      * Later the person can hide or remove it: it does not come back, because every save sets the mark.
      */
     private static boolean addSteps(Context context, List<Card> cards) {
-        if (prefs(context).getBoolean("steps", false)) return false;
-        int at = cards.size();
-        for (int i = 0; i < cards.size(); i++) if (STORAGE.equals(cards.get(i).type)) at = i + 1;
-        cards.add(at, new Card(STEPS, "", HALF, 0));
-        return true;
+        boolean added = false;
+        if (!prefs(context).getBoolean("steps", false)) {
+            int at = cards.size();
+            for (int i = 0; i < cards.size(); i++) if (STORAGE.equals(cards.get(i).type)) at = i + 1;
+            cards.add(at, new Card(STEPS, "", HALF, 0));
+            added = true;
+        }
+        // The Frequent apps card stands after "My apps". Same rule: once, and it stays gone if the person removes it.
+        if (!prefs(context).getBoolean("frequent", false)) {
+            int at = 0;
+            for (int i = 0; i < cards.size(); i++)
+                if (GROUP.equals(cards.get(i).type) && Groups.MY.equals(cards.get(i).value)) at = i + 1;
+            cards.add(at, new Card(GROUP, Groups.FREQUENT, WIDE, 0));
+            added = true;
+        }
+        return added;
     }
 
     /** Gives each card without a number, or with a double, its own. True if any was given. */
@@ -130,19 +141,20 @@ final class Shelf {
         } catch (JSONException e) {
             return;
         }
-        prefs(context).edit().putString("cards", list.toString()).putBoolean("white", true).putBoolean("steps", true).apply();
+        prefs(context).edit().putString("cards", list.toString()).putBoolean("white", true).putBoolean("steps", true).putBoolean("frequent", true).apply();
         Store.changed(context);
     }
 
     static List<Card> first(Context context) {
         List<Card> cards = new ArrayList<>();
         cards.add(new Card(GROUP, Groups.MY, WIDE, 0));
+        cards.add(new Card(GROUP, Groups.FREQUENT, WIDE, 0));
         cards.add(new Card(CLOCK, "", HALF, 0));
         cards.add(new Card(STORAGE, "", HALF, 0));
         cards.add(new Card(NOTES, Groups.SOCIAL, WIDE, 0));
         cards.add(new Card(STEPS, "", HALF, 0));
         for (Groups.Group group : Groups.ALL) {
-            if (group.id.equals(Groups.MY) || Apps.picked(context, group.id).isEmpty()) continue;
+            if (group.id.equals(Groups.MY) || group.id.equals(Groups.FREQUENT) || Apps.picked(context, group.id).isEmpty()) continue;
             cards.add(new Card(GROUP, group.id, HALF, 0));
         }
         cards.add(new Card(NOTE, "", HALF, 0));

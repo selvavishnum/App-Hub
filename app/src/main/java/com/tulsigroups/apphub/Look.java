@@ -5,7 +5,7 @@ import android.content.SharedPreferences;
 
 /** The choices of the settings page. */
 final class Look {
-    static final String NAMES = "names", BADGES = "badges", TEXTS = "texts", CORNER = "corner", ICON = "icon";
+    static final String NAMES = "names", BADGES = "badges", TEXTS = "texts", CORNER = "corner", ICON = "icon", USAGE = "usage";
     static final int[] CORNERS = {12, 24, 34};
     static final int[] ICONS = {38, 44, 52};
 

@@ -49,6 +49,8 @@ import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -224,6 +226,8 @@ public class ShelfActivity extends Activity {
             }
         });
         startSteps();
+        Usage.warm(this); // reads the cache off the screen thread
+        Usage.seed(this); // only with the access of the system, and at most twice a day
     }
 
     @Override
@@ -344,6 +348,34 @@ public class ShelfActivity extends Activity {
             return;
         }
         go(launch);
+        Usage.launched(this, app.getPackageName());
+    }
+
+    /** Lists the apps that Frequent suggests, so that one tap hides one. Pinned apps stay: unpin them in "Pin apps". */
+    private void hideFrequent() {
+        Set<String> pinned = new HashSet<>();
+        for (String id : Apps.pinned(this, Groups.FREQUENT)) {
+            ComponentName component = ComponentName.unflattenFromString(id);
+            if (component != null) pinned.add(component.getPackageName());
+        }
+        List<Ui.Choice> choices = new ArrayList<>();
+        for (String id : Apps.picked(this, Groups.FREQUENT)) {
+            ComponentName component = ComponentName.unflattenFromString(id);
+            if (component == null || pinned.contains(component.getPackageName())) continue;
+            final String pkg = component.getPackageName();
+            choices.add(new Ui.Choice(Apps.label(this, pkg), Ui.INK, false, new Runnable() {
+                @Override
+                public void run() {
+                    Usage.hide(ShelfActivity.this, pkg);
+                    refill();
+                }
+            }));
+        }
+        if (choices.isEmpty()) {
+            Toast.makeText(this, R.string.frequent_hide_none, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Ui.sheet(this, getString(R.string.frequent_hide), choices);
     }
 
     private void appMenu(final ComponentName app) {
@@ -541,7 +573,9 @@ public class ShelfActivity extends Activity {
             if (app != null && Apps.launchIntent(this, app) != null) apps.add(app);
         }
         if (apps.isEmpty()) {
-            box.addView(hint(R.string.no_apps, editGroup(card.value)), new LinearLayout.LayoutParams(-1, 0, 1));
+            boolean auto = card.value.equals(Groups.FREQUENT);
+            box.addView(hint(auto ? R.string.frequent_empty : R.string.no_apps, auto ? null : editGroup(card.value)),
+                    new LinearLayout.LayoutParams(-1, 0, 1));
             return box;
         }
         GridView grid = new GridView(this);
@@ -1111,7 +1145,24 @@ public class ShelfActivity extends Activity {
             }
         }));
         if (card.type.equals(Shelf.GROUP) || card.type.equals(Shelf.NOTES))
-            choices.add(new Ui.Choice(getString(R.string.card_apps), Ui.INK, false, editGroup(card.value)));
+            choices.add(new Ui.Choice(getString(card.value.equals(Groups.FREQUENT) ? R.string.frequent_pin : R.string.card_apps),
+                    Ui.INK, false, editGroup(card.value)));
+        if (card.type.equals(Shelf.GROUP) && card.value.equals(Groups.FREQUENT)) {
+            choices.add(new Ui.Choice(getString(R.string.frequent_hide), Ui.INK, false, new Runnable() {
+                @Override
+                public void run() {
+                    hideFrequent();
+                }
+            }));
+            if (!Usage.hidden(this).isEmpty())
+                choices.add(new Ui.Choice(getString(R.string.frequent_show), Ui.INK, false, new Runnable() {
+                    @Override
+                    public void run() {
+                        Usage.showAll(ShelfActivity.this);
+                        refill();
+                    }
+                }));
+        }
         // Banking never shows notifications on the shelf, so it has no other view.
         if ((card.type.equals(Shelf.GROUP) || card.type.equals(Shelf.NOTES)) && !card.value.equals(Groups.BANKING))
             choices.add(new Ui.Choice(getString(R.string.card_view), Ui.INK, false, new Runnable() {

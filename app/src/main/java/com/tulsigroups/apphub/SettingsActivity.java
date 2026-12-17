@@ -83,6 +83,31 @@ public class SettingsActivity extends Activity {
         line(box, R.string.shelf_groups, getString(R.string.shelf_groups_more), shelf(ShelfActivity.SECTIONS));
         line(box, R.string.s_arrange, getString(R.string.s_arrange_more), shelf(ShelfActivity.ARRANGE));
         line(box, R.string.shelf_add, getString(R.string.s_add_more), shelf(ShelfActivity.ADD));
+        toggle(box, R.string.s_usage, R.string.s_usage_more, Look.USAGE);
+        line(box, R.string.s_usage_system, getString(Usage.systemAccess(this) ? R.string.s_access_on : R.string.s_usage_system_off), new Runnable() {
+            @Override
+            public void run() {
+                open(new Intent("android.settings.USAGE_ACCESS_SETTINGS"));
+            }
+        });
+        line(box, R.string.s_usage_reset, getString(R.string.s_usage_reset_more), new Runnable() {
+            @Override
+            public void run() {
+                List<Ui.Choice> sure = new ArrayList<>();
+                sure.add(new Ui.Choice(getString(R.string.s_usage_reset_yes), Ui.RED, false, new Runnable() {
+                    @Override
+                    public void run() {
+                        Usage.reset(SettingsActivity.this);
+                    }
+                }));
+                sure.add(new Ui.Choice(getString(R.string.cancel), Ui.INK, false, new Runnable() {
+                    @Override
+                    public void run() {
+                    }
+                }));
+                Ui.sheet(SettingsActivity.this, getString(R.string.s_usage_reset), sure);
+            }
+        });
         line(box, R.string.s_goal, getString(R.string.steps_goal_choice, Steps.format(Steps.goal(this))), new Runnable() {
             @Override
             public void run() {
