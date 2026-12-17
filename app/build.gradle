@@ -10,6 +10,15 @@ android {
         versionName "4.0"
     }
     signingConfigs { test { storeFile rootProject.file("test.keystore"); storePassword "android"; keyAlias "apphub"; keyPassword "android" } }
-    buildTypes { debug { signingConfig signingConfigs.test } }
+    buildTypes {
+        debug { signingConfig signingConfigs.test }
+        release {
+            // Same key as debug, so that a release installs over the old version. Use a private key for the Play Store.
+            signingConfig signingConfigs.test
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+        }
+    }
     compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
 }

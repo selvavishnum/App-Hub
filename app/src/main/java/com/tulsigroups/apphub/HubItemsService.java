@@ -24,7 +24,12 @@ public class HubItemsService extends RemoteViewsService {
     @Override
     public RemoteViewsFactory onGetViewFactory(Intent intent) {
         String[] asked = String.valueOf(intent.getData()).split(":"); // hub:apps:12
-        int widget = asked.length == 3 ? Integer.parseInt(asked[2]) : 0;
+        int widget = 0;
+        try {
+            if (asked.length == 3) widget = Integer.parseInt(asked[2]);
+        } catch (NumberFormatException e) {
+            // Widget 0 shows the usual group.
+        }
         return asked.length == 3 && APPS.equals(asked[1]) ? new AppItems(getApplicationContext(), widget)
                 : new NoteItems(getApplicationContext(), widget);
     }

@@ -67,7 +67,7 @@ public class MainActivity extends Activity {
         tap(R.id.info, new Runnable() {
             @Override
             public void run() {
-                show(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)));
+                Apps.openAppInfo(MainActivity.this);
             }
         });
         tap(R.id.pin, new Runnable() {
@@ -208,22 +208,7 @@ public class MainActivity extends Activity {
     }
 
     private void allow() {
-        try {
-            // The page of this app alone, since Android 11.
-            startActivity(new Intent("android.settings.NOTIFICATION_LISTENER_DETAIL_SETTINGS")
-                    .putExtra("android.provider.extra.NOTIFICATION_LISTENER_COMPONENT_NAME",
-                            new ComponentName(this, NotifyService.class).flattenToString()));
-        } catch (RuntimeException e) {
-            show(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));
-        }
-    }
-
-    private void show(Intent intent) {
-        try {
-            startActivity(intent);
-        } catch (RuntimeException e) {
-            startActivity(new Intent(Settings.ACTION_SETTINGS));
-        }
+        Apps.openAccess(this);
     }
 
     private boolean pin() {

@@ -29,7 +29,7 @@ final class Arranger {
     private Arranger() {
     }
 
-    static void show(final Activity activity, final Host host) {
+    static Dialog show(final Activity activity, final Host host) {
         final Dialog dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         final LinearLayout box = Ui.column(activity);
@@ -45,6 +45,7 @@ final class Arranger {
         window.setLayout(-1, -2);
         window.setGravity(Gravity.BOTTOM);
         dialog.show();
+        return dialog;
     }
 
     private static void fill(final Activity activity, final Host host, final LinearLayout box, final Dialog dialog) {

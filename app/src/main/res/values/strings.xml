@@ -30,6 +30,8 @@
     <string name="no_apps">Tap to choose apps</string>
     <string name="no_notifications">No new notifications</string>
     <string name="allow_notifications">Tap to turn on notifications</string>
+    <string name="notify_restricted">Turn-on is greyed out?</string>
+    <string name="notify_restricted_more">Greyed out? Open App info, then ⋮, then Allow restricted settings</string>
     <string name="not_installed">This app could not be opened</string>
     <string name="ask_all">Ask all AIs</string>
     <string name="need_compare">Install the AI Compare app first</string>

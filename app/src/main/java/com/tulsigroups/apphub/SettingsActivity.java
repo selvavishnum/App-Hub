@@ -59,10 +59,16 @@ public class SettingsActivity extends Activity {
         line(box, R.string.s_access, getString(allowed ? R.string.s_access_on : R.string.s_access_off), new Runnable() {
             @Override
             public void run() {
-                open(allowed ? new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")
-                        : new Intent(SettingsActivity.this, MainActivity.class));
+                if (!Apps.openAccess(SettingsActivity.this)) Toast.makeText(SettingsActivity.this, R.string.not_installed, Toast.LENGTH_SHORT).show();
             }
         });
+        if (!allowed)
+            line(box, R.string.notify_restricted, getString(R.string.notify_restricted_more), new Runnable() {
+                @Override
+                public void run() {
+                    Apps.openAppInfo(SettingsActivity.this);
+                }
+            });
         toggle(box, R.string.s_texts, R.string.s_texts_more, Look.TEXTS);
         toggle(box, R.string.s_badges, 0, Look.BADGES);
 

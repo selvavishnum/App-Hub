@@ -3,9 +3,6 @@
 
     <!-- INTERNET permission is left out on purpose: notifications never leave the phone. -->
 
-    <!-- For a tap on the clock: opens the list of alarms. -->
-    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
-
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />

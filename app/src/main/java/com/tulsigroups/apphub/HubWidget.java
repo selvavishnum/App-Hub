@@ -141,7 +141,9 @@ public class HubWidget extends AppWidgetProvider {
         views.setEmptyView(R.id.notes, R.id.notes_empty);
         views.setTextViewText(R.id.notes_empty, context.getString(Apps.canReadNotifications(context)
                 ? R.string.no_notifications : R.string.allow_notifications));
-        views.setOnClickPendingIntent(R.id.notes_empty, settings);
+        views.setOnClickPendingIntent(R.id.notes_empty, Apps.canReadNotifications(context)
+                ? settings
+                : PendingIntent.getActivity(context, 4, Apps.accessIntent(context), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
 
         manager.updateAppWidget(id, views);
     }

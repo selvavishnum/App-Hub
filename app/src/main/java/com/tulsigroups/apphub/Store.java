@@ -40,7 +40,8 @@ final class Store {
     static void changed(Context context) {
         if (context == null) return;
         Context base = context.getApplicationContext();
-        app = base != null ? base : context;
+        if (base == null) return; // never keep an Activity in a static
+        app = base;
         HANDLER.removeCallbacks(PUSH);
         HANDLER.post(PUSH);
     }

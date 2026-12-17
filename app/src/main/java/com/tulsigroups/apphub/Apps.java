@@ -9,6 +9,8 @@ import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
+import android.net.Uri;
+import android.os.Build;
 import android.provider.Settings;
 import android.text.TextUtils;
 
@@ -139,11 +141,57 @@ final class Apps {
     }
 
     static boolean canReadNotifications(Context context) {
-        String on = Settings.Secure.getString(context.getContentResolver(), "enabled_notification_listeners");
-        if (on == null) return false;
-        for (String name : on.split(":")) {
-            ComponentName component = ComponentName.unflattenFromString(name);
-            if (component != null && component.getPackageName().equals(context.getPackageName())) return true;
+        try {
+            String on = Settings.Secure.getString(context.getContentResolver(), "enabled_notification_listeners");
+            if (on == null || on.isEmpty()) return false;
+            for (String name : on.split(":")) {
+                ComponentName component = ComponentName.unflattenFromString(name);
+                if (component != null && component.getPackageName().equals(context.getPackageName())) return true;
+            }
+        } catch (RuntimeException e) {
+            // A phone that will not tell: treat it as off, and the person is shown how to turn it on.
+        }
+        return false;
+    }
+
+    /** The page where the person turns the access on: this app alone since Android 11, else the list. */
+    static Intent accessIntent(Context context) {
+        Intent intent = Build.VERSION.SDK_INT >= 30
+                ? new Intent("android.settings.NOTIFICATION_LISTENER_DETAIL_SETTINGS").putExtra(
+                        "android.provider.extra.NOTIFICATION_LISTENER_COMPONENT_NAME",
+                        new ComponentName(context, NotifyService.class).flattenToString())
+                : new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS");
+        return intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
+
+    /** One tap to the right page. Falls back to the list, then this app's info, then Settings. */
+    static boolean openAccess(Context context) {
+        Intent[] ways = {accessIntent(context),
+                new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)};
+        for (Intent way : ways) {
+            try {
+                context.startActivity(way);
+                return true;
+            } catch (RuntimeException e) {
+                // Try the next page.
+            }
+        }
+        return openAppInfo(context);
+    }
+
+    /** Where "Allow restricted settings" is, for an app that was not installed from a store. */
+    static boolean openAppInfo(Context context) {
+        Intent[] ways = {
+                new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.getPackageName(), null))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)};
+        for (Intent way : ways) {
+            try {
+                context.startActivity(way);
+                return true;
+            } catch (RuntimeException e) {
+                // Try the next page.
+            }
         }
         return false;
     }

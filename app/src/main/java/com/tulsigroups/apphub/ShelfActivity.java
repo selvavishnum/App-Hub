@@ -2,6 +2,7 @@ package com.tulsigroups.apphub;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Dialog;
 import android.appwidget.AppWidgetHost;
 import android.appwidget.AppWidgetHostView;
 import android.appwidget.AppWidgetManager;
@@ -75,6 +76,9 @@ public class ShelfActivity extends Activity {
     private boolean moved;
     private GridView found;
     private final List<Apps.App> all = new ArrayList<>();
+    /** What the notification service calls while this screen is open. Cleared only by the screen that set it. */
+    private Runnable watching;
+    private final List<Dialog> open = new ArrayList<>();
     private final Map<String, Bitmap> icons = new HashMap<>();
     private boolean editing;
     /** The widget that waits for an answer of another screen. */
@@ -204,12 +208,13 @@ public class ShelfActivity extends Activity {
         } catch (RuntimeException e) {
             // Some phones throw when a widget is too large. The others still show.
         }
-        NotifyService.watcher = new Runnable() {
+        watching = new Runnable() {
             @Override
             public void run() {
                 refill();
             }
         };
+        NotifyService.watcher = watching;
     }
 
     @Override
@@ -225,6 +230,7 @@ public class ShelfActivity extends Activity {
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
+                        if (isDestroyed()) return;
                         all.clear();
                         all.addAll(apps);
                     }
@@ -234,8 +240,16 @@ public class ShelfActivity extends Activity {
     }
 
     @Override
+    protected void onDestroy() {
+        for (Dialog dialog : open) if (dialog.isShowing()) dialog.dismiss();
+        open.clear();
+        super.onDestroy();
+    }
+
+    @Override
     protected void onStop() {
-        NotifyService.watcher = null;
+        if (NotifyService.watcher == watching) NotifyService.watcher = null;
+        watching = null;
         try {
             host.stopListening();
         } catch (RuntimeException e) {
@@ -441,9 +455,18 @@ public class ShelfActivity extends Activity {
         if (editing) holder.addView(tools(holder), new FrameLayout.LayoutParams(-1, -1));
     }
 
+    /** The number of the widget of a card, or -1 if the saved value is damaged. */
+    private static int widgetId(Shelf.Card card) {
+        try {
+            return Integer.parseInt(card.value);
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
     private View widget(final ShelfLayout.Holder holder) {
-        int id = Integer.parseInt(holder.card.value);
-        AppWidgetProviderInfo info = manager.getAppWidgetInfo(id);
+        int id = widgetId(holder.card);
+        AppWidgetProviderInfo info = id < 0 ? null : manager.getAppWidgetInfo(id);
         try {
             if (info != null) {
                 final AppWidgetHostView view = host.createView(this, id, info);
@@ -567,7 +590,24 @@ public class ShelfActivity extends Activity {
         if (notes.isEmpty()) {
             boolean allowed = Apps.canReadNotifications(this);
             box.addView(hint(allowed ? R.string.no_notifications : R.string.allow_notifications,
-                    allowed ? null : editGroup(card.value)), new LinearLayout.LayoutParams(-1, 0, 1));
+                    allowed ? null : new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!Apps.openAccess(ShelfActivity.this))
+                                Toast.makeText(ShelfActivity.this, R.string.not_installed, Toast.LENGTH_SHORT).show();
+                        }
+                    }), new LinearLayout.LayoutParams(-1, 0, 1));
+            if (!allowed) {
+                TextView blocked = (TextView) hint(R.string.notify_restricted_more, new Runnable() {
+                    @Override
+                    public void run() {
+                        Apps.openAppInfo(ShelfActivity.this);
+                    }
+                });
+                blocked.setTextSize(12);
+                blocked.setPadding(dp(4), dp(4), dp(4), dp(8));
+                box.addView(blocked, new LinearLayout.LayoutParams(-1, -2));
+            }
             return box;
         }
         ListView list = new ListView(this);
@@ -641,6 +681,7 @@ public class ShelfActivity extends Activity {
                     }
                 }).create();
         dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+        open.add(dialog);
         dialog.show();
         // The switch changes the text in place and leaves the dialog open.
         final android.widget.Button swap = dialog.getButton(DialogInterface.BUTTON_NEUTRAL);
@@ -872,7 +913,7 @@ public class ShelfActivity extends Activity {
     }
 
     private void forget(ShelfLayout.Holder holder) {
-        if (holder.card.type.equals(Shelf.WIDGET)) host.deleteAppWidgetId(Integer.parseInt(holder.card.value));
+        if (holder.card.type.equals(Shelf.WIDGET) && widgetId(holder.card) >= 0) host.deleteAppWidgetId(widgetId(holder.card));
         shelf.remove(holder);
     }
 
@@ -1020,7 +1061,7 @@ public class ShelfActivity extends Activity {
     // ---- Sections: show, hide and order, as a list
 
     private void sections() {
-        Arranger.show(this, new Arranger.Host() {
+        open.add(Arranger.show(this, new Arranger.Host() {
             @Override
             public List<Shelf.Card> cards() {
                 List<Shelf.Card> cards = new ArrayList<>();
@@ -1062,13 +1103,13 @@ public class ShelfActivity extends Activity {
                     }
                 keep();
             }
-        });
+        }));
     }
 
     private String title(Shelf.Card card) {
         switch (card.type) {
             case Shelf.WIDGET:
-                AppWidgetProviderInfo info = manager.getAppWidgetInfo(Integer.parseInt(card.value));
+                AppWidgetProviderInfo info = widgetId(card) < 0 ? null : manager.getAppWidgetInfo(widgetId(card));
                 return info == null ? getString(R.string.widget_gone) : info.loadLabel(getPackageManager());
             case Shelf.NOTE:
                 return getString(R.string.card_note);
