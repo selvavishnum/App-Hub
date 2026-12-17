@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds both APKs with the Ubuntu packages aapt, apksigner, zipalign, dalvik-exchange, libandroid-23-java.
+# Builds the APK with the Ubuntu packages aapt, apksigner, zipalign, dalvik-exchange, libandroid-23-java.
 set -euo pipefail
 cd "$(dirname "$0")"
 SDK=/usr/lib/android-sdk/platforms/android-23/android.jar
@@ -17,5 +17,4 @@ build() { # module, package, versionCode, versionName, apk
   apksigner sign --ks test.keystore --ks-pass pass:android --out "$5" "$out/aligned.apk"
 }
 build app com.tulsigroups.apphub 4 4.0 AppHub.apk
-[ -d aicompare ] && build aicompare com.tulsigroups.aicompare 2 2.0 AICompare.apk
 echo done
