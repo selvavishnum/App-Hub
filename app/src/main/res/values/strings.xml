@@ -45,6 +45,15 @@
     <string name="widget_gone">This widget is no longer available</string>
     <string name="widget_failed">The widget was not added</string>
     <string name="card_note">Note</string>
+    <string name="note_write">Write a note…</string>
+    <string name="note_checklist">Checklist</string>
+    <string name="note_plain">Plain text</string>
+    <string name="app_open">Open</string>
+    <string name="app_pin">Pin to My apps</string>
+    <string name="app_unpin">Remove from My apps</string>
+    <string name="app_pinned">%1$s pinned to My apps</string>
+    <string name="app_unpinned">%1$s removed from My apps</string>
+    <string name="app_gone">%1$s is not installed any more</string>
     <string name="card_pin">Pin to widgets</string>
     <string name="card_unpin">Unpin from widgets</string>
     <string name="pinned_note">Pinned note</string>

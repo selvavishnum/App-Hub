@@ -162,7 +162,7 @@ public class HubItemsService extends RemoteViewsService {
                 one.key = "pinned:" + pinned.id;
                 one.packageName = context.getPackageName();
                 one.title = context.getString(R.string.pinned_note);
-                one.text = pinned.text;
+                one.text = Notes.pretty(pinned.text);
                 one.time = pinned.time > 0 ? pinned.time : System.currentTimeMillis();
                 notes.add(one);
             }

@@ -28,6 +28,7 @@ import android.view.DragEvent;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.WindowManager;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
@@ -307,16 +308,75 @@ public class ShelfActivity extends Activity {
         }
     }
 
+    /** Opens an app. If it is gone, says so by name, and the shelf is drawn again without it. */
+    private void openApp(ComponentName app) {
+        Intent launch = Apps.launchIntent(this, app);
+        if (launch == null) {
+            Toast.makeText(this, getString(R.string.app_gone, Apps.label(this, app.getPackageName())), Toast.LENGTH_SHORT).show();
+            refill();
+            return;
+        }
+        go(launch);
+    }
+
+    private void appMenu(final ComponentName app) {
+        final boolean pinned = Apps.picked(this, Groups.MY).contains(app.flattenToString());
+        List<Ui.Choice> choices = new ArrayList<>();
+        choices.add(new Ui.Choice(getString(R.string.app_open), Ui.INK, false, new Runnable() {
+            @Override
+            public void run() {
+                openApp(app);
+            }
+        }));
+        choices.add(new Ui.Choice(getString(pinned ? R.string.app_unpin : R.string.app_pin), Ui.INK, pinned, new Runnable() {
+            @Override
+            public void run() {
+                pinApp(app, !pinned);
+            }
+        }));
+        Ui.sheet(this, Apps.label(this, app.getPackageName()), choices);
+    }
+
+    /** The favorites are the apps of "My apps". Pinning makes sure that its card stands on the shelf. */
+    private void pinApp(ComponentName app, boolean pin) {
+        List<String> ids = Apps.picked(this, Groups.MY);
+        String id = app.flattenToString();
+        if (pin && !ids.contains(id)) ids.add(id);
+        else if (!pin) ids.remove(id);
+        Apps.save(this, Groups.MY, ids);
+        if (pin) {
+            ShelfLayout.Holder mine = null;
+            for (ShelfLayout.Holder holder : shelf.order)
+                if (holder.card.type.equals(Shelf.GROUP) && holder.card.value.equals(Groups.MY)) mine = holder;
+            if (mine == null) place(new Shelf.Card(Shelf.GROUP, Groups.MY, Shelf.WIDE, 0));
+            else if (mine.card.hidden) {
+                shelf.setHidden(mine, false);
+                keep();
+            }
+        }
+        refill();
+        Toast.makeText(this, getString(pin ? R.string.app_pinned : R.string.app_unpinned,
+                Apps.label(this, app.getPackageName())), Toast.LENGTH_SHORT).show();
+    }
+
     private void find(String text) {
         boolean on = !text.isEmpty();
         found.setVisibility(on ? View.VISIBLE : View.GONE);
         scroll.setVisibility(on ? View.GONE : View.VISIBLE);
         if (!on) return;
-        List<ComponentName> hits = new ArrayList<>();
+        final List<ComponentName> hits = new ArrayList<>();
         for (Apps.App app : all)
             if (app.label.toLowerCase(Locale.ROOT).contains(text.toLowerCase(Locale.ROOT))) hits.add(app.component);
         ink = Ui.ink(Shelf.ground(this));
         icons(found, hits, 48, new HashMap<String, Integer>());
+        found.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
+            @Override
+            public boolean onItemLongClick(AdapterView<?> parent, View view, int position, long id) {
+                if (position < 0 || position >= hits.size()) return false;
+                appMenu(hits.get(position));
+                return true;
+            }
+        });
     }
 
     // ---- The cards
@@ -496,7 +556,7 @@ public class ShelfActivity extends Activity {
         grid.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                go(Apps.launchIntent(ShelfActivity.this, apps.get(position)));
+                openApp(apps.get(position));
             }
         });
     }
@@ -554,39 +614,101 @@ public class ShelfActivity extends Activity {
         return box;
     }
 
-    private View note(final ShelfLayout.Holder holder) {
-        Runnable write = new Runnable() {
+    /** One dialog for a note. A new note opens it at once, so that writing takes one tap less. */
+    private void editNote(final ShelfLayout.Holder holder) {
+        final EditText text = new EditText(this);
+        text.setText(holder.card.value);
+        text.setHint(R.string.note_write);
+        text.setMinLines(4);
+        text.setMaxLines(10);
+        text.setGravity(Gravity.TOP);
+        text.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        text.setSelection(text.length());
+        final AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.card_note).setView(text)
+                .setNegativeButton(R.string.cancel, null)
+                .setNeutralButton(Notes.isChecklist(holder.card.value) ? R.string.note_plain : R.string.note_checklist, null)
+                .setPositiveButton(R.string.save, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int which) {
+                        String now = text.getText().toString().trim();
+                        // A list with no words in it is an empty note.
+                        if (Notes.toPlain(now).trim().isEmpty()) now = "";
+                        holder.card.value = now;
+                        holder.card.time = System.currentTimeMillis();
+                        if (now.isEmpty()) holder.card.pinned = false;
+                        keep();
+                        fill(holder);
+                    }
+                }).create();
+        dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+        dialog.show();
+        // The switch changes the text in place and leaves the dialog open.
+        final android.widget.Button swap = dialog.getButton(DialogInterface.BUTTON_NEUTRAL);
+        swap.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void run() {
-                final EditText text = new EditText(ShelfActivity.this);
-                text.setText(holder.card.value);
-                text.setHint(R.string.note_hint);
-                text.setMinLines(4);
-                text.setMaxLines(10);
-                text.setGravity(Gravity.TOP);
-                text.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-                new AlertDialog.Builder(ShelfActivity.this).setTitle(R.string.card_note).setView(text)
-                        .setNegativeButton(R.string.cancel, null)
-                        .setPositiveButton(R.string.save, new DialogInterface.OnClickListener() {
-                            @Override
-                            public void onClick(DialogInterface dialog, int which) {
-                                holder.card.value = text.getText().toString().trim();
-                                holder.card.time = System.currentTimeMillis();
-                                if (holder.card.value.isEmpty()) holder.card.pinned = false;
-                                keep();
-                                fill(holder);
-                            }
-                        }).show();
+            public void onClick(View v) {
+                String now = text.getText().toString();
+                boolean list = Notes.isChecklist(now);
+                text.setText(list ? Notes.toPlain(now) : Notes.toChecklist(now));
+                text.setSelection(text.length());
+                swap.setText(list ? R.string.note_checklist : R.string.note_plain);
             }
-        };
-        LinearLayout box = titled(getString(R.string.card_note), null);
-        boolean empty = holder.card.value.isEmpty();
-        TextView text = words(empty ? getString(R.string.note_hint) : holder.card.value, 15, empty ? soft : ink, false);
+        });
+    }
+
+    private View note(final ShelfLayout.Holder holder) {
+        final Shelf.Card card = holder.card;
+        LinearLayout box = titled(getString(card.pinned ? R.string.pinned_note : R.string.card_note), null);
+        if (Notes.isChecklist(card.value)) {
+            LinearLayout list = column();
+            list.setPadding(dp(4), 0, 0, 0);
+            String[] lines = card.value.split("\n", -1);
+            int room = card.size == Shelf.LARGE ? 14 : 5, shown = 0;
+            for (int i = 0; i < lines.length && shown < room; i++) {
+                final int at = i;
+                String line = lines[i];
+                boolean todo = line.matches("^\\[[ xX]\\]( .*)?$");
+                if (!todo && line.trim().isEmpty()) continue;
+                boolean done = todo && line.charAt(1) != ' ';
+                String words = todo ? (done ? "\u2611 " : "\u2610 ") + (line.length() > 4 ? line.substring(4) : "") : line;
+                TextView one = words(words, 15, done ? soft : ink, false);
+                one.setPadding(0, dp(3), 0, dp(3));
+                one.setSingleLine(true);
+                one.setEllipsize(TextUtils.TruncateAt.END);
+                if (done) one.setPaintFlags(one.getPaintFlags() | android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
+                if (todo) tap(one, new Runnable() {
+                    @Override
+                    public void run() {
+                        card.value = Notes.toggle(card.value, at);
+                        card.time = System.currentTimeMillis();
+                        keep();
+                        fill(holder);
+                    }
+                });
+                list.addView(one, new LinearLayout.LayoutParams(-1, -2));
+                shown++;
+            }
+            box.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
+            tap(box, new Runnable() {
+                @Override
+                public void run() {
+                    editNote(holder);
+                }
+            });
+            return box;
+        }
+        boolean empty = card.value.isEmpty();
+        TextView text = words(empty ? getString(R.string.note_hint) : card.value, 15, empty ? soft : ink, false);
         text.setPadding(dp(4), 0, 0, 0);
         text.setEllipsize(TextUtils.TruncateAt.END);
-        text.setMaxLines(holder.card.size == Shelf.LARGE ? 14 : 5);
+        text.setMaxLines(card.size == Shelf.LARGE ? 14 : 5);
         box.addView(text, new LinearLayout.LayoutParams(-1, 0, 1));
-        tap(box, write);
+        tap(box, new Runnable() {
+            @Override
+            public void run() {
+                editNote(holder);
+            }
+        });
         return box;
     }
 
@@ -616,8 +738,14 @@ public class ShelfActivity extends Activity {
     }
 
     private View storage() {
-        StatFs disk = new StatFs(Environment.getDataDirectory().getPath());
-        long total = disk.getTotalBytes(), free = disk.getAvailableBytes();
+        long total = 0, free = 0;
+        try {
+            StatFs disk = new StatFs(Environment.getDataDirectory().getPath());
+            total = disk.getTotalBytes();
+            free = disk.getAvailableBytes();
+        } catch (RuntimeException e) {
+            // The disk cannot be read right now: the card shows nothing rather than a wrong number.
+        }
         LinearLayout box = titled(getString(R.string.card_storage), null);
         TextView left = words(Formatter.formatShortFileSize(this, free), 26, ink, true);
         left.setPadding(dp(4), dp(4), 0, 0);
@@ -793,6 +921,13 @@ public class ShelfActivity extends Activity {
     private void options(final ShelfLayout.Holder holder) {
         final Shelf.Card card = holder.card;
         List<Ui.Choice> choices = new ArrayList<>();
+        if (card.type.equals(Shelf.NOTE))
+            choices.add(new Ui.Choice(getString(R.string.card_edit), Ui.INK, false, new Runnable() {
+                @Override
+                public void run() {
+                    editNote(holder);
+                }
+            }));
         choices.add(new Ui.Choice(getString(R.string.card_move), Ui.INK, false, new Runnable() {
             @Override
             public void run() {
@@ -852,6 +987,8 @@ public class ShelfActivity extends Activity {
                 public void run() {
                     card.pinned = !card.pinned;
                     card.time = System.currentTimeMillis();
+                    if (card.pinned) shelf.move(holder, 0); // a pinned note stands first on the shelf
+                    fill(holder);
                     keep();
                 }
             }));
@@ -1059,6 +1196,8 @@ public class ShelfActivity extends Activity {
     private void place(Shelf.Card card) {
         put(card);
         keep();
+        if (card.type.equals(Shelf.NOTE))
+            for (ShelfLayout.Holder holder : shelf.order) if (holder.card == card) editNote(holder);
         scroll.post(new Runnable() {
             @Override
             public void run() {
