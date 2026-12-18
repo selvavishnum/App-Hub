@@ -1,20 +1,36 @@
 plugins { id "com.android.application" }
+
+// For Google Play: put your private upload key in keystore.properties (ignored by git):
+//   storeFile=/path/to/upload.jks  storePassword=...  keyAlias=...  keyPassword=...
+// Without it the release is signed with the test key, which is fine to install over a sideloaded copy but not to publish.
+def keys = rootProject.file("keystore.properties")
+def keyProps = new Properties()
+if (keys.exists()) keys.withInputStream { keyProps.load(it) }
 android {
     namespace "com.tulsigroups.apphub"
-    compileSdk 34
+    compileSdk 36
     defaultConfig {
         applicationId "com.tulsigroups.apphub"
         minSdk 26
-        targetSdk 33
-        versionCode 7
-        versionName "5.2"
+        targetSdk 36
+        versionCode 8
+        versionName "5.3"
     }
-    signingConfigs { test { storeFile rootProject.file("test.keystore"); storePassword "android"; keyAlias "apphub"; keyPassword "android" } }
+    signingConfigs {
+        test { storeFile rootProject.file("test.keystore"); storePassword "android"; keyAlias "apphub"; keyPassword "android" }
+        if (keys.exists()) {
+            upload {
+                storeFile file(keyProps["storeFile"])
+                storePassword keyProps["storePassword"]
+                keyAlias keyProps["keyAlias"]
+                keyPassword keyProps["keyPassword"]
+            }
+        }
+    }
     buildTypes {
         debug { signingConfig signingConfigs.test }
         release {
-            // Same key as debug, so that a release installs over the old version. Use a private key for the Play Store.
-            signingConfig signingConfigs.test
+            signingConfig keys.exists() ? signingConfigs.upload : signingConfigs.test
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"

@@ -1,15 +1,11 @@
 package com.tulsigroups.apphub;
 
-import android.app.AppOpsManager;
-import android.app.usage.UsageStats;
-import android.app.usage.UsageStatsManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Looper;
-import android.os.Process;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -42,6 +38,7 @@ import java.util.concurrent.TimeUnit;
  * Score: each launch adds 1, and a score halves every 7 days (s = s * 2^(-days/7) + 1). So an app that is opened
  * often stands high, and one that was opened often long ago falls behind a new favorite within days.
  * Writing and scoring run on one worker thread, never on the screen thread.
+ * (A build for the system usage data was left out of the Play version: Play restricts that permission.)
  */
 final class Usage {
     private static final String FILE = "app_usage_cache.json";
@@ -328,66 +325,5 @@ final class Usage {
             }
         }
         return out;
-    }
-
-    // ---- System usage data: optional, and only if the person gave the access in Settings
-
-    static boolean systemAccess(Context context) {
-        try {
-            AppOpsManager ops = (AppOpsManager) context.getSystemService(Context.APP_OPS_SERVICE);
-            return ops != null && ops.checkOpNoThrow("android:get_usage_stats", Process.myUid(), context.getPackageName())
-                    == AppOpsManager.MODE_ALLOWED;
-        } catch (RuntimeException e) {
-            return false;
-        }
-    }
-
-    /** At most once in 12 hours: apps that the system saw in use in the last 7 days, and the cache does not know yet. */
-    static void seed(Context context) {
-        final Context app = context.getApplicationContext();
-        if (app == null || !tracking(app) || !systemAccess(app)) return;
-        long now = System.currentTimeMillis();
-        if (now - prefs(app).getLong("seededAt", 0) < 12 * 60 * 60 * 1000L) return;
-        prefs(app).edit().putLong("seededAt", now).apply();
-        WORK.execute(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    UsageStatsManager manager = (UsageStatsManager) app.getSystemService(Context.USAGE_STATS_SERVICE);
-                    if (manager == null) return;
-                    long end = System.currentTimeMillis();
-                    Map<String, UsageStats> stats = manager.queryAndAggregateUsageStats(end - 7 * DAY, end);
-                    if (stats == null) return;
-                    List<UsageStats> used = new ArrayList<>();
-                    for (UsageStats one : stats.values())
-                        if (one != null && one.getTotalTimeInForeground() >= 60000 && one.getLastTimeUsed() > 0) used.add(one);
-                    Collections.sort(used, new Comparator<UsageStats>() {
-                        @Override
-                        public int compare(UsageStats a, UsageStats b) {
-                            return Long.compare(b.getTotalTimeInForeground(), a.getTotalTimeInForeground());
-                        }
-                    });
-                    PackageManager pm = app.getPackageManager();
-                    synchronized (LOCK) {
-                        if (model == null) model = read(app);
-                        int added = 0;
-                        for (UsageStats one : used) {
-                            if (added >= 20) break;
-                            String pkg = one.getPackageName();
-                            if (pkg == null || pkg.equals(app.getPackageName()) || model.containsKey(pkg)) continue;
-                            if (pm.getLaunchIntentForPackage(pkg) == null) continue;
-                            // One point, and one more for each 10 minutes in the foreground, at most 6.
-                            double score = Math.min(6, 1 + one.getTotalTimeInForeground() / 600000.0);
-                            model.put(pkg, new Entry(pkg, 1, one.getLastTimeUsed(), score));
-                            added++;
-                        }
-                        if (added > 0) write(app);
-                    }
-                    Store.changed(app);
-                } catch (RuntimeException e) {
-                    // The access was taken back, or the phone refuses: the cache works without it.
-                }
-            }
-        });
     }
 }

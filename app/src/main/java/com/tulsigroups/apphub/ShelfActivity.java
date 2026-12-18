@@ -227,7 +227,6 @@ public class ShelfActivity extends Activity {
         });
         startSteps();
         Usage.warm(this); // reads the cache off the screen thread
-        Usage.seed(this); // only with the access of the system, and at most twice a day
     }
 
     @Override

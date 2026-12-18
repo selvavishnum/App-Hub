@@ -84,12 +84,6 @@ public class SettingsActivity extends Activity {
         line(box, R.string.s_arrange, getString(R.string.s_arrange_more), shelf(ShelfActivity.ARRANGE));
         line(box, R.string.shelf_add, getString(R.string.s_add_more), shelf(ShelfActivity.ADD));
         toggle(box, R.string.s_usage, R.string.s_usage_more, Look.USAGE);
-        line(box, R.string.s_usage_system, getString(Usage.systemAccess(this) ? R.string.s_access_on : R.string.s_usage_system_off), new Runnable() {
-            @Override
-            public void run() {
-                open(new Intent("android.settings.USAGE_ACCESS_SETTINGS"));
-            }
-        });
         line(box, R.string.s_usage_reset, getString(R.string.s_usage_reset_more), new Runnable() {
             @Override
             public void run() {

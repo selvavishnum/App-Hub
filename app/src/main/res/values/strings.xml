@@ -53,8 +53,6 @@
     <string name="frequent_show">Show hidden apps again</string>
     <string name="s_usage">Learn my frequent apps</string>
     <string name="s_usage_more">Counts apps that you open from App Hub. Stays on the phone</string>
-    <string name="s_usage_system">System usage data (optional)</string>
-    <string name="s_usage_system_off">Off. Tap to allow</string>
     <string name="s_usage_reset">Reset usage history</string>
     <string name="s_usage_reset_more">Starts the Frequent list again</string>
     <string name="s_usage_reset_yes">Reset history</string>

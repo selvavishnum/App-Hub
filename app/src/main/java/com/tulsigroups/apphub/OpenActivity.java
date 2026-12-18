@@ -1,6 +1,8 @@
 package com.tulsigroups.apphub;
 
 import android.app.Activity;
+import android.os.Build;
+import android.app.ActivityOptions;
 import android.app.PendingIntent;
 import android.content.ComponentName;
 import android.content.Intent;
@@ -22,12 +24,27 @@ public class OpenActivity extends Activity {
         finish();
     }
 
+    /**
+     * Android 14 and later: the app that sends another app's PendingIntent says so, or the start may be refused.
+     * The person has just tapped, so it is allowed. By reflection (API 34), so that the project also builds with the SDK 23.
+     */
+    private static Bundle allowStart() {
+        if (Build.VERSION.SDK_INT < 34) return null;
+        try {
+            ActivityOptions options = ActivityOptions.makeBasic();
+            ActivityOptions.class.getMethod("setPendingIntentBackgroundActivityStartMode", int.class).invoke(options, 1);
+            return options.toBundle();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private boolean open(Intent asked) {
         String key = asked.getStringExtra(NOTE);
         NotifyService.Note note = key == null ? null : NotifyService.find(key);
         if (note != null && note.open != null) {
             try {
-                startIntentSender(note.open.getIntentSender(), null, 0, 0, 0);
+                startIntentSender(note.open.getIntentSender(), null, 0, 0, 0, allowStart());
                 return true;
             } catch (Exception e) {
                 // It has run out: open the app instead.

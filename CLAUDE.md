@@ -5,7 +5,7 @@ This file carries over the decisions from the claude.ai chat where the apps were
 
 ## Status
 
-- App Hub 5.2 (`versionCode 7`) builds (Gradle and `build.sh`) and is signed. The AI Compare module, its shelf card and its widget key were removed; a saved card of that kind is dropped when the shelf loads.
+- App Hub 5.3 (`versionCode 8`) targets Android 16 (API 36), as Google Play requires since 2026-08-31. It builds with Gradle (AGP 8.13, compileSdk 36); `build.sh` was edited for it but not run. It is signed with the test key unless `keystore.properties` names a private upload key. The AI Compare module, its shelf card and its widget key were removed; a saved card of that kind is dropped when the shelf loads.
 - Versions 2 to 4 have not been confirmed on a phone yet. Only App Hub 1.0 was seen running (widget with app icons).
 - Notification access was blocked on the owner's phone by Android's restricted settings for sideloaded apps.
   Fix on the phone: App info, ⋮, Allow restricted settings, then turn the access on. Not yet confirmed.
@@ -27,8 +27,7 @@ This file carries over the decisions from the claude.ai chat where the apps were
   (shelf, search, widget app grid) in `cacheDir/app_usage_cache.json` as `{p: package, n: launches, t: last time, s: score at t}`.
   Score: each launch adds 1 and a score halves every 7 days. At most 60 apps, written whole through a side file, read as empty if missing or damaged.
   Work runs on one worker thread that ends when idle. The group shows pinned apps (ticked in the picker), then the best ranked, then "My apps" as a start;
-  hidden apps and the on/off switch live in preferences, since a cache can be cleared. Optional: with "usage access" from Settings it also seeds from the last 7 days
-  (`PACKAGE_USAGE_STATS`, which Play restricts: remove it from the manifest and `Usage.seed` for a Play build).
+  hidden apps and the on/off switch live in preferences, since a cache can be cleared. The system usage data (`PACKAGE_USAGE_STATS`) was removed for Google Play.
 - `Steps`, `StepReceiver`: the Steps card (on by default, also added once to shelves saved before it existed). Reads `TYPE_STEP_COUNTER`,
   which counts by itself since the phone started, so no service runs: the total is read while the shelf is open, when a widget updates,
   and by one inexact alarm at about 23:57 so that the evening stays with its day. Today's steps are the change since the last reading;
@@ -52,6 +51,8 @@ This file carries over the decisions from the claude.ai chat where the apps were
 
 - Android Studio or Gradle: `./gradlew :app:assembleDebug` (Gradle 8.14.3, Android SDK 34; put the SDK path in `local.properties`, which is ignored).
   `./gradlew :app:assembleRelease` builds the small shrunk APK. The first run downloads Gradle; Maven Central may answer 429 when busy, so run it again.
+- Play: put `storeFile`, `storePassword`, `keyAlias`, `keyPassword` of your private upload key in `keystore.properties` (ignored by git), then `./gradlew :app:bundleRelease`.
+  Back is on the old system (`enableOnBackInvokedCallback="false"`); `build.sh` leaves that attribute out for the old aapt. Play also asks for a privacy policy and the health and notification declarations in the Console.
 - Without Google's SDK (how it was built so far, Ubuntu):
   `apt-get install aapt apksigner zipalign dalvik-exchange libandroid-23-java android-sdk-platform-23`, then `./build.sh`.
   This compiles against API 23: newer APIs are called by reflection, `stubs/` is for the compiler alone, and lambdas are not possible.
