@@ -10,11 +10,12 @@ android {
     namespace "com.tulsigroups.apphub"
     compileSdk 36
     defaultConfig {
-        applicationId "com.tulsigroups.apphub"
+        // The name on Google Play and on the phone. The code stays in the package of the namespace.
+        applicationId "com.apphub.app"
         minSdk 26
         targetSdk 36
-        versionCode 9
-        versionName "5.4"
+        versionCode 10
+        versionName "5.5"
     }
     signingConfigs {
         test { storeFile rootProject.file("test.keystore"); storePassword "android"; keyAlias "apphub"; keyPassword "android" }
