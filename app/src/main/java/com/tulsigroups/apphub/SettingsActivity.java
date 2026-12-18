@@ -136,7 +136,29 @@ public class SettingsActivity extends Activity {
         });
 
         box = section(R.string.s_about);
-        line(box, R.string.app_name, getString(R.string.s_about_more), null);
+        line(box, R.string.app_name, getString(R.string.s_about_more, versionName()), null);
+
+        // The privacy policy, in the app, at the bottom. Pairs of heading and words, from the strings.
+        box = section(R.string.privacy_title);
+        String[] policy = getResources().getStringArray(R.array.privacy);
+        for (int i = 0; i + 1 < policy.length; i += 2) {
+            TextView head = Ui.words(this, policy[i], 15, Ui.INK, true);
+            head.setPadding(dp(20), dp(i == 0 ? 10 : 14), dp(20), dp(2));
+            box.addView(head);
+            TextView body = Ui.words(this, policy[i + 1], 14, Ui.SOFT, false);
+            body.setLineSpacing(0, 1.15f);
+            body.setPadding(dp(20), 0, dp(20), dp(6));
+            box.addView(body);
+        }
+    }
+
+    private String versionName() {
+        try {
+            String name = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            return name == null ? "" : name;
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     private LinearLayout section(int title) {
