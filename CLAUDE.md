@@ -5,7 +5,7 @@ This file carries over the decisions from the claude.ai chat where the apps were
 
 ## Status
 
-- App Hub 5.3 (`versionCode 8`) targets Android 16 (API 36), as Google Play requires since 2026-08-31. It builds with Gradle (AGP 8.13, compileSdk 36); `build.sh` was edited for it but not run. It is signed with the test key unless `keystore.properties` names a private upload key. The AI Compare module, its shelf card and its widget key were removed; a saved card of that kind is dropped when the shelf loads.
+- App Hub 5.4 (`versionCode 9`, with the privacy policy in Settings and PRIVACY.md) targets Android 16 (API 36), as Google Play requires since 2026-08-31. It builds with Gradle (AGP 8.13, compileSdk 36); `build.sh` was edited for it but not run. It is signed with the test key unless `keystore.properties` names a private upload key. The AI Compare module, its shelf card and its widget key were removed; a saved card of that kind is dropped when the shelf loads.
 - Versions 2 to 4 have not been confirmed on a phone yet. Only App Hub 1.0 was seen running (widget with app icons).
 - Notification access was blocked on the owner's phone by Android's restricted settings for sideloaded apps.
   Fix on the phone: App info, ⋮, Allow restricted settings, then turn the access on. Not yet confirmed.
