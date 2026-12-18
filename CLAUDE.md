@@ -5,14 +5,14 @@ This file carries over the decisions from the claude.ai chat where the apps were
 
 ## Status
 
-- App Hub 5.5 (`versionCode 10`, package `com.apphub.app`, with the privacy policy in Settings and PRIVACY.md) targets Android 16 (API 36), as Google Play requires since 2026-08-31. It builds with Gradle (AGP 8.13, compileSdk 36); `build.sh` was edited for it but not run. It is signed with the test key unless `keystore.properties` names a private upload key. The AI Compare module, its shelf card and its widget key were removed; a saved card of that kind is dropped when the shelf loads.
+- App Hub 5.6 (`versionCode 11`, package `com.appshub.app`, with the privacy policy in Settings and PRIVACY.md) targets Android 16 (API 36), as Google Play requires since 2026-08-31. It builds with Gradle (AGP 8.13, compileSdk 36); `build.sh` was edited for it but not run. It is signed with the test key unless `keystore.properties` names a private upload key. The AI Compare module, its shelf card and its widget key were removed; a saved card of that kind is dropped when the shelf loads.
 - Versions 2 to 4 have not been confirmed on a phone yet. Only App Hub 1.0 was seen running (widget with app icons).
 - Notification access was blocked on the owner's phone by Android's restricted settings for sideloaded apps.
   Fix on the phone: App info, ⋮, Allow restricted settings, then turn the access on. Not yet confirmed.
 
 ## Modules
 
-`app/` is App Hub. Its name on the phone and on Google Play is `com.apphub.app` (`applicationId`); the code stays in the package `com.tulsigroups.apphub` (`namespace`), so no file moved:
+`app/` is App Hub. Its name on the phone and on Google Play is `com.appshub.app` (`applicationId`); the code stays in the package `com.tulsigroups.apphub` (`namespace`), so no file moved:
 
 - `ShelfActivity` (launcher screen): the shelf of cards. Hosts real widgets of other apps by `AppWidgetHost`.
   `ShelfLayout` places cards in 2 columns and detects the long press. `Shelf` stores the cards as JSON.
@@ -42,7 +42,7 @@ This file carries over the decisions from the claude.ai chat where the apps were
 - App Hub must never get the INTERNET permission, because it reads notifications.
 - Hide the text of notifications from banking apps on the shelf and the widgets.
 - Never put API keys in the code, a commit or a log.
-- Keep the package name `com.apphub.app` and the signing key, or updates will not install over the old version. (It was `com.tulsigroups.apphub` up to 5.4, which was never on Google Play: 5.5 is a new app on the phone, with fresh data. Uninstall the old one.)
+- Keep the package name `com.appshub.app` and the signing key, or updates will not install over the old version. (It was `com.tulsigroups.apphub` up to 5.4; `com.apphub.app` was tried and Google Play asked to prove ownership of it, so it was dropped. Neither was ever on Google Play. Do not install a build of the Play name on a phone before the app exists in Play Console: the name would be "seen" with the test key.)
 - Raise `versionCode` in `app/build.gradle` and `build.sh` for each release.
 - Keep the stored preference keys, so that an update does not lose the person's cards and groups.
 - Step data stays on the phone and App Hub has no INTERNET permission. Do not add a service, wake-lock or foreground notification for steps.
