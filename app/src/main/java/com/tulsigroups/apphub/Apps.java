@@ -23,8 +23,8 @@ import java.util.List;
 import java.util.Set;
 
 /** The installed apps, and the ones that the person picked, in their order. */
-final class Apps {
-    static final class App {
+public final class Apps {
+    public static final class App {
         final ComponentName component;
         final String label;
         Bitmap icon;

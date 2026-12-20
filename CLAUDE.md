@@ -1,18 +1,28 @@
 # App Hub
 
-A native Android app by Selva Vishnu (Tulsi Groups). Plain Java 8, no AndroidX, no Kotlin, no third-party libraries.
+A native Android app by Selva Vishnu (Tulsi Groups). Since 6.0 the screens are Kotlin + Jetpack Compose (Material 3); the data, widgets and services stay plain Java 17.
+The owner chose this on purpose (it replaced "no AndroidX, no Kotlin"). Only Google's own AndroidX/Compose libraries are used, nothing from other makers, and no icon library: the icons are drawn in `Glyphs.kt`.
 This file carries over the decisions from the claude.ai chat where the apps were built.
 
 ## Status
 
-- App Hub 5.6 (`versionCode 11`, package `com.appshub.app`, with the privacy policy in Settings and PRIVACY.md) targets Android 16 (API 36), as Google Play requires since 2026-08-31. It builds with Gradle (AGP 8.13, compileSdk 36); `build.sh` was edited for it but not run. It is signed with the test key unless `keystore.properties` names a private upload key. The AI Compare module, its shelf card and its widget key were removed; a saved card of that kind is dropped when the shelf loads.
+- App Hub 6.0 (`versionCode 12`, package `com.appshub.app`): new Compose UI. Targets Android 16 (API 36). Gradle only (AGP 8.13, Kotlin 2.2.20, Compose BOM 2025.09.01). Release APK about 1.5 MB (it was 91 KB without Compose). Signed with the upload key from `keystore.properties`, else the test key. The screens were drawn off a phone with Robolectric (`RenderTest`) and look right; hold-and-drag, the bottom sheets' swipe, the widget host and the permission prompts have NOT been tried on a real phone.
 - Versions 2 to 4 have not been confirmed on a phone yet. Only App Hub 1.0 was seen running (widget with app icons).
 - Notification access was blocked on the owner's phone by Android's restricted settings for sideloaded apps.
   Fix on the phone: App info, ⋮, Allow restricted settings, then turn the access on. Not yet confirmed.
 
 ## Modules
 
-`app/` is App Hub. Its name on the phone and on Google Play is `com.appshub.app` (`applicationId`); the code stays in the package `com.tulsigroups.apphub` (`namespace`), so no file moved:
+`app/` is App Hub. Its name on the phone and on Google Play is `com.appshub.app` (`applicationId`); the code stays in the package `com.tulsigroups.apphub` (`namespace`).
+
+Screens (Kotlin, Compose):
+
+- `ShelfActivity` (launcher): hosts the widgets of other apps (`AppWidgetHost`), asks for the step permission on a tap, takes the commands of widgets (`DO` extra). `Screens.kt` draws everything: top bar of round buttons, one rounded sheet, the floating `PillNav`, tabs Home, Groups, Steps, Settings, search, and the sheets (`Sheets.kt`, Material 3 `ModalBottomSheet`).
+- `ShelfState`: the cards (immutable `CardUi`, saved through Java `Shelf` on one writer), the apps of each group read off the screen thread. `ShelfGrid`: 2 columns, sizes 1x1, 2x1, 2x2, cards move by translation only (hold = lift 1.05 + tick, drag, or drop on the Remove zone at the top). `Cards.kt`: the contents of each card. `AppCache`: the app list in `cacheDir` and the icon cache.
+- `MainActivity`: the settings of one Home screen widget (group, view). `Theme.kt`: colours (white `#FAFAF8`, gold `#B8975A`, optional dark `#1A1A1A`), the spring, and "Remove animations" (all motion off).
+
+Data, widgets, services (Java):
+
 
 - `ShelfActivity` (launcher screen): the shelf of cards. Hosts real widgets of other apps by `AppWidgetHost`.
   `ShelfLayout` places cards in 2 columns and detects the long press. `Shelf` stores the cards as JSON.
@@ -38,7 +48,8 @@ This file carries over the decisions from the claude.ai chat where the apps were
 ## Rules
 
 - All text in both apps is English. The owner writes in Tamil and Tanglish: reply to him that way.
-- Look: luxury white. White cards, pearl ground `#F6F5F2`, ink `#16181D`, gold `#8A6A3B`. No green anywhere.
+- Look: luxury white. Ground `#FAFAF8`, cards `#FFFFFF` with 28 dp corners and a very soft shadow, text `#111111` and `#6B6B6B`, one gold `#B8975A` used sparingly. No green anywhere. Dark mode is optional, in Settings; white is the default.
+- Motion: only translation, scale and alpha (never size or padding), 200 to 350 ms, one spring (0.8 / 400). With "Remove animations" on, nothing moves.
 - App Hub must never get the INTERNET permission, because it reads notifications.
 - Hide the text of notifications from banking apps on the shelf and the widgets.
 - Never put API keys in the code, a commit or a log.
@@ -49,14 +60,11 @@ This file carries over the decisions from the claude.ai chat where the apps were
 
 ## Build
 
-- Android Studio or Gradle: `./gradlew :app:assembleDebug` (Gradle 8.14.3, Android SDK 34; put the SDK path in `local.properties`, which is ignored).
-  `./gradlew :app:assembleRelease` builds the small shrunk APK. The first run downloads Gradle; Maven Central may answer 429 when busy, so run it again.
-- Play: put `storeFile`, `storePassword`, `keyAlias`, `keyPassword` of your private upload key in `keystore.properties` (ignored by git), then `./gradlew :app:bundleRelease`.
-  Back is on the old system (`enableOnBackInvokedCallback="false"`); `build.sh` leaves that attribute out for the old aapt. Play also asks for a privacy policy and the health and notification declarations in the Console.
-- Without Google's SDK (how it was built so far, Ubuntu):
-  `apt-get install aapt apksigner zipalign dalvik-exchange libandroid-23-java android-sdk-platform-23`, then `./build.sh`.
-  This compiles against API 23: newer APIs are called by reflection, `stubs/` is for the compiler alone, and lambdas are not possible.
-- `test.keystore` is a test key and is in `.gitignore`. Keep a private copy. Use a new private key for the Play Store.
+- `./gradlew :app:assembleDebug`, `:app:assembleRelease` (the small shrunk APK), `:app:bundleRelease` (the bundle for Google Play). Gradle 8.14.3 through the wrapper, Android SDK 36 (put the path in `local.properties`, which is ignored). The first run downloads a lot; Maven Central may answer 429 when busy, so run it again.
+- Play: `keystore.properties` (ignored by git) names the private upload key: `storeFile`, `storePassword`, `keyAlias`, `keyPassword`. Play also asks for a privacy policy and the health and notification declarations in the Console.
+- Look at the screens without a phone: `./gradlew :app:testDebugUnitTest` draws Home, Groups, Steps, Settings and Home in dark into `app/build/shots` (`-Pshots=<folder>` to move them) and checks that the sheets and a hold open. The test needs `repo1.maven.org` and `gcp.mirrors.maven.org` once, for Robolectric.
+- `build.sh` and `stubs/` were removed: the old aapt route cannot build Kotlin.
+- `test.keystore` is the old test key and is in `.gitignore`. Keep a private copy of the upload key too: lose it and updates need Google's help.
 
 ## Limits that were already checked
 

@@ -14,8 +14,8 @@ import java.util.regex.Pattern;
  * one place of truth. Adding, editing, pinning and deleting happen on the shelf, which saves through
  * Shelf.save, and that redraws the widgets.
  */
-final class Notes {
-    static final class Note {
+public final class Notes {
+    public static final class Note {
         final long id;
         final String text;
         final boolean pinned;

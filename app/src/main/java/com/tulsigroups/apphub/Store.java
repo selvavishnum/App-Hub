@@ -20,6 +20,8 @@ final class Store {
 
     private static final Handler HANDLER = new Handler(Looper.getMainLooper());
     private static volatile Context app;
+    /** The shelf screen, while it is open: told after the widgets were drawn again. */
+    static volatile Runnable listener;
     private static final Runnable PUSH = new Runnable() {
         @Override
         public void run() {
@@ -30,6 +32,8 @@ final class Store {
             } catch (RuntimeException e) {
                 // A widget that cannot be drawn must never break a save.
             }
+            Runnable screen = listener;
+            if (screen != null) screen.run();
         }
     };
 

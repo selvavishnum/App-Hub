@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Locale;
 
 /** The groups of apps, and which group and view each widget shows. */
-final class Groups {
+public final class Groups {
     static final String MY = "my";
     /** Its apps are chosen by use: see Usage. */
     static final String FREQUENT = "frequent";
@@ -21,7 +21,7 @@ final class Groups {
     static final String NOTES = "notes";
     static final String[] VIEWS = {MIX, APPS, NOTES};
 
-    static final class Group {
+    public static final class Group {
         final String id;
         final String title;
         /** Ticked on the first run, if installed. */

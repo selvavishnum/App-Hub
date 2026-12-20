@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Set;
 
 /** What stands on the shelf, in order. */
-final class Shelf {
+public final class Shelf {
     static final String WIDGET = "widget", GROUP = "group", NOTES = "notes", NOTE = "note",
             CLOCK = "clock", STORAGE = "storage", STEPS = "steps";
     /** Half a row, a whole row, a whole row of double height. */
@@ -22,7 +22,7 @@ final class Shelf {
     static final int[] GROUNDS = {0xFFF6F5F2, 0xFFFFFFFF, 0xFFFBF7EE, 0xFFECEDEF, 0xFFEFE7DA, 0xFFE7ECF2, 0xFFF5ECEA, 0xFF17181B};
     static final int[] TONES = {0xFFFFFFFF, 0xFFF4F1EA, 0xFFEFE4D0, 0xFFE9EBEE, 0xFFF5E6E2, 0xFFE4EBF2, 0xFFDCD7CE, 0xFF1A1B1F};
 
-    static final class Card {
+    public static final class Card {
         /** Changes only between GROUP (apps) and NOTES (notifications) of one group. */
         String type;
         /** The group, the number of the widget, or the words of the note. */

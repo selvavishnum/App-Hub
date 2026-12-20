@@ -25,7 +25,7 @@ import java.util.Set;
 
 /** Reads the notifications that stand in the shade. Kept in memory only: nothing is stored or sent. */
 public class NotifyService extends NotificationListenerService {
-    static final class Note {
+    public static final class Note {
         String key;
         String packageName;
         String title;

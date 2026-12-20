@@ -28,7 +28,7 @@ import java.util.TreeMap;
  * when a widget updates, and once near midnight, and today's steps are the change since the last reading.
  * Everything stays on the phone.
  */
-final class Steps {
+public final class Steps {
     static final String PERMISSION = "android.permission.ACTIVITY_RECOGNITION";
     static final int READY = 0, NO_SENSOR = 1, NEEDS_PERMISSION = 2;
     static final int[] GOALS = {5000, 8000, 10000, 12000, 15000};
@@ -173,7 +173,7 @@ final class Steps {
      * Listens while a screen is open, then stops. The sensor sends its latest total when it is registered,
      * and again when steps are taken.
      */
-    static final class Watch implements SensorEventListener {
+    public static final class Watch implements SensorEventListener {
         private final Context context;
         private final Runnable changed;
         private SensorManager manager;
@@ -285,21 +285,5 @@ final class Steps {
         } catch (RuntimeException e) {
             // No alarm: the steps are still read when the app or a widget updates.
         }
-    }
-
-    // ---- Goal sheet
-
-    static void chooseGoal(Activity activity, final Runnable after) {
-        final Context context = activity.getApplicationContext();
-        List<Ui.Choice> choices = new ArrayList<>();
-        for (final int goal : GOALS)
-            choices.add(new Ui.Choice(activity.getString(R.string.steps_goal_choice, format(goal)), Ui.INK, goal == goal(context), new Runnable() {
-                @Override
-                public void run() {
-                    setGoal(context, goal);
-                    if (after != null) after.run();
-                }
-            }));
-        Ui.sheet(activity, activity.getString(R.string.s_goal), choices);
     }
 }

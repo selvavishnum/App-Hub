@@ -1,4 +1,8 @@
-plugins { id "com.android.application" }
+plugins {
+    id "com.android.application"
+    id "org.jetbrains.kotlin.android"
+    id "org.jetbrains.kotlin.plugin.compose"
+}
 
 // For Google Play: put your private upload key in keystore.properties (ignored by git):
 //   storeFile=/path/to/upload.jks  storePassword=...  keyAlias=...  keyPassword=...
@@ -14,8 +18,8 @@ android {
         applicationId "com.appshub.app"
         minSdk 26
         targetSdk 36
-        versionCode 11
-        versionName "5.6"
+        versionCode 12
+        versionName "6.0"
     }
     signingConfigs {
         test { storeFile rootProject.file("test.keystore"); storePassword "android"; keyAlias "apphub"; keyPassword "android" }
@@ -37,5 +41,27 @@ android {
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
     }
-    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    buildFeatures { compose true }
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            all { systemProperty "shots", (project.findProperty("shots") ?: "${buildDir}/shots").toString() }
+        }
+    }
+    kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+}
+
+dependencies {
+    implementation platform("androidx.compose:compose-bom:2025.09.01")
+    implementation "androidx.activity:activity-compose:1.10.1"
+    implementation "androidx.compose.ui:ui"
+    implementation "androidx.compose.foundation:foundation"
+    implementation "androidx.compose.material3:material3"
+
+    // Only for the render test, which draws the screens off a phone. Not in the APK.
+    testImplementation "junit:junit:4.13.2"
+    testImplementation "org.robolectric:robolectric:4.14.1"
+    testImplementation "androidx.compose.ui:ui-test-junit4"
+    debugImplementation "androidx.compose.ui:ui-test-manifest"
 }
