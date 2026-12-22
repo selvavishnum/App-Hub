@@ -4,6 +4,20 @@ A native Android app by Selva Vishnu (Tulsi Groups). Since 6.0 the screens are K
 The owner chose this on purpose (it replaced "no AndroidX, no Kotlin"). Only Google's own AndroidX/Compose libraries are used, nothing from other makers, and no icon library: the icons are drawn in `Glyphs.kt`.
 This file carries over the decisions from the claude.ai chat where the apps were built.
 
+## Direction (the owner's idea, 22 Dec 2026)
+
+"In the future there are no apps: everything lives inside one, and every app can be controlled and viewed with no app icon." App Hub continues in that mindset.
+Android keeps apps apart, so this is built only from what an app lets another app do. Build in this order, each step useful alone:
+
+1. Notifications you can act on: reply, mark read, and the other buttons of a notification, from the shelf (the actions and `RemoteInput` of the notification itself).
+2. Media control: play, pause, next and the title of what plays in any music or video app, through the media sessions that notification access allows.
+3. Widgets of other apps (done) and cards that App Hub makes for an app (done: "Make a widget of this app").
+4. Shortcuts and deep links: an app's own launcher shortcuts and links ("message this person", "new note") from the shelf, so the icon is not needed.
+5. Voice commands inside App Hub (the phone's own recogniser, `RECORD_AUDIO` only, no INTERNET), run on these steps.
+6. Only if the owner asks again: an opt-in AccessibilityService for apps that give nothing else. Play polices it hard, so it is not the default.
+
+Limits that stay: no INTERNET (so no video inside a card, no weather of its own), an app's content cannot be read, only what the app shows as notifications, widgets and shortcuts.
+
 ## Status
 
 - App Hub 6.0 (`versionCode 12`, package `com.appshub.app`): new Compose UI. Targets Android 16 (API 36). Gradle only (AGP 8.13, Kotlin 2.2.20, Compose BOM 2025.09.01). Release APK about 1.5 MB (it was 91 KB without Compose). Signed with the upload key from `keystore.properties`, else the test key. The screens were drawn off a phone with Robolectric (`RenderTest`) and look right; hold-and-drag, the bottom sheets' swipe, the widget host and the permission prompts have NOT been tried on a real phone.
