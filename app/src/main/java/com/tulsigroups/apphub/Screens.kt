@@ -114,7 +114,7 @@ sealed interface Sheet {
     data object Sections : Sheet
     data object Goal : Sheet
     data object OtherWidgets : Sheet
-    data object Weather : Sheet
+    data class City(val id: Long) : Sheet
     data object HideApp : Sheet
     data class Options(val id: Long) : Sheet
     data class NoteEdit(val id: Long) : Sheet
@@ -201,7 +201,7 @@ fun AppRoot(state: ShelfState, actions: Actions, command: State<Command?>, onCom
                         label = "tabs",
                     ) { t ->
                         when (t) {
-                            0 -> HomeScreen(state, actions, intro, onOptions = { sheet = Sheet.Options(it.id) }, onRemove = { if (it.type == Shelf.NOTE && it.value.isNotEmpty()) confirmRemove = it else state.remove(it.id) }, onAdd = { sheet = Sheet.Add }, onPick = { sheet = Sheet.Picker(it) }, onEditNote = { sheet = Sheet.NoteEdit(it) }, onGoal = { sheet = Sheet.Goal })
+                            0 -> HomeScreen(state, actions, intro, onOptions = { sheet = Sheet.Options(it.id) }, onRemove = { if (it.type == Shelf.NOTE && it.value.isNotEmpty()) confirmRemove = it else state.remove(it.id) }, onAdd = { sheet = Sheet.Add }, onPick = { sheet = Sheet.Picker(it) }, onEditNote = { sheet = Sheet.NoteEdit(it) }, onGoal = { sheet = Sheet.Goal }, onCity = { sheet = Sheet.City(it) })
                             1 -> GroupsScreen(state, intro, onPick = { sheet = Sheet.Picker(it) })
                             2 -> StepsScreen(state, actions, onGoal = { sheet = Sheet.Goal })
                             else -> SettingsScreen(state, actions, onGoal = { sheet = Sheet.Goal }, onSections = { sheet = Sheet.Sections }, onAdd = { sheet = Sheet.Add }, onReset = { confirmReset = true })
@@ -224,11 +224,11 @@ fun AppRoot(state: ShelfState, actions: Actions, command: State<Command?>, onCom
             SheetRow(stringResource(R.string.nav_steps), leading = { GlyphIcon(Glyph.Steps, c.ink) }, onClick = { close(); tab = 2 })
             SheetRow(stringResource(R.string.nav_settings), leading = { GlyphIcon(Glyph.Settings, c.ink) }, onClick = { close(); tab = 3 })
         }
-        Sheet.Add -> AddSheet({ if (sheet == s) sheet = null }, onAdd = ::addCard, onOtherWidgets = { sheet = Sheet.OtherWidgets }, onWeather = { sheet = Sheet.Weather }, onSections = { sheet = Sheet.Sections })
+        Sheet.Add -> AddSheet({ if (sheet == s) sheet = null }, onAdd = ::addCard, onOtherWidgets = { sheet = Sheet.OtherWidgets }, onSections = { sheet = Sheet.Sections })
         Sheet.Sections -> SectionsSheet(state, actions.manager) { if (sheet == s) sheet = null }
         Sheet.Goal -> GoalSheet({ if (sheet == s) sheet = null }) { state.stepTick++ }
         Sheet.OtherWidgets -> OtherWidgetsSheet(actions.manager, { if (sheet == s) sheet = null }, onBind = actions.bindWidget)
-        Sheet.Weather -> OtherWidgetsSheet(actions.manager, { if (sheet == s) sheet = null }, onBind = actions.bindWidget, weather = true)
+        is Sheet.City -> CitySheet({ if (sheet == s) sheet = null }) { place -> state.setValue(s.id, place.pack()) }
         Sheet.HideApp -> HideAppSheet({ if (sheet == s) sheet = null }) { state.reload() }
         is Sheet.Options -> state.card(s.id)?.let { card ->
             OptionsSheet(
@@ -318,7 +318,7 @@ private fun TopBar(
 private fun HomeScreen(
     state: ShelfState, actions: Actions, intro: Boolean,
     onOptions: (CardUi) -> Unit, onRemove: (CardUi) -> Unit, onAdd: () -> Unit,
-    onPick: (String) -> Unit, onEditNote: (Long) -> Unit, onGoal: () -> Unit,
+    onPick: (String) -> Unit, onEditNote: (Long) -> Unit, onGoal: () -> Unit, onCity: (Long) -> Unit,
 ) {
     val c = LocalColors.current
     val context = LocalContext.current
@@ -362,6 +362,7 @@ private fun HomeScreen(
                         Shelf.CLOCK -> ClockCard(card, onClick = { try { context.startActivity(Intent("android.intent.action.SHOW_ALARMS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: RuntimeException) { actions.toast(R.string.not_installed) } })
                         Shelf.STORAGE -> StorageCard(state.resumeTick, onClick = { try { context.startActivity(Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: RuntimeException) { actions.toast(R.string.not_installed) } })
                         Shelf.STEPS -> StepsCard(card, tick, actions.stepsDenied(), onAsk = actions.askSteps, onGoal = onGoal)
+                        Shelf.WEATHER -> WeatherCard(card, tick, onSetCity = { onCity(card.id) })
                         Shelf.APP -> AppCard(card, tick, onOpen = actions.openApp, onOpenNote = actions.openNote)
                         Shelf.SHORTS -> ShortsCard(onOpen = { pkg, link ->
                             context.startActivity(Intent(context, OpenActivity::class.java).putExtra(OpenActivity.PACKAGE, pkg).putExtra(OpenActivity.LINK, link).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

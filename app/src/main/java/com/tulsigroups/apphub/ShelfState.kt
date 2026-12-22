@@ -166,6 +166,8 @@ class ShelfState(private val app: Context, private val scope: CoroutineScope) {
         it.copy(value = clean, time = System.currentTimeMillis(), pinned = it.pinned && clean.isNotEmpty())
     }
 
+    fun setValue(id: Long, value: String) = update(id) { it.copy(value = value, time = System.currentTimeMillis()) }
+
     fun toggleLine(id: Long, line: Int) = update(id) { it.copy(value = Notes.toggle(it.value, line), time = System.currentTimeMillis()) }
 
     fun togglePin(id: Long) {

@@ -175,6 +175,7 @@ fun cardTitle(context: Context, card: CardUi, manager: AppWidgetManager): String
     Shelf.STORAGE -> context.getString(R.string.card_storage)
     Shelf.STEPS -> context.getString(R.string.card_steps)
     Shelf.SHORTS -> context.getString(R.string.card_shorts)
+    Shelf.WEATHER -> context.getString(R.string.card_weather)
     Shelf.APP -> Apps.label(context, card.value)
     Shelf.WIDGET -> card.widgetId?.let { id ->
         try { manager.getAppWidgetInfo(id)?.loadLabel(context.packageManager) } catch (e: RuntimeException) { null }
@@ -185,10 +186,10 @@ fun cardTitle(context: Context, card: CardUi, manager: AppWidgetManager): String
 // ---- Add a card
 
 @Composable
-fun AddSheet(onDismiss: () -> Unit, onAdd: (type: String, value: String, size: Int) -> Unit, onOtherWidgets: () -> Unit, onWeather: () -> Unit, onSections: () -> Unit) {
+fun AddSheet(onDismiss: () -> Unit, onAdd: (type: String, value: String, size: Int) -> Unit, onOtherWidgets: () -> Unit, onSections: () -> Unit) {
     AppSheet(onDismiss) { close ->
         SheetTitle(stringResource(R.string.shelf_add))
-        SheetRow(stringResource(R.string.card_weather), subtitle = stringResource(R.string.card_weather_more), onClick = { close(); onWeather() })
+        SheetRow(stringResource(R.string.card_weather), subtitle = stringResource(R.string.card_weather_more), onClick = { close(); onAdd(Shelf.WEATHER, "", Shelf.HALF) })
         SheetRow(stringResource(R.string.card_shorts), subtitle = stringResource(R.string.card_shorts_more), onClick = { close(); onAdd(Shelf.SHORTS, "", Shelf.WIDE) })
         SheetRow(stringResource(R.string.other_widgets), subtitle = stringResource(R.string.other_widgets_more), onClick = { close(); onOtherWidgets() })
         SheetRow(stringResource(R.string.shelf_groups), subtitle = stringResource(R.string.shelf_groups_more), onClick = { close(); onSections() })

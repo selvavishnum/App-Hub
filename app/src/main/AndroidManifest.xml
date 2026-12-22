@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- INTERNET permission is left out on purpose: notifications never leave the phone. -->
+    <!-- INTERNET is used only for the weather card, and only through Net.java, which allows the Open-Meteo hosts and nothing else.
+         Notifications, steps, notes and the app list are never sent (see the privacy policy). -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Steps: the counter of the phone. Asked at a tap on the Steps card, from Android 10. Nothing leaves the phone. -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />

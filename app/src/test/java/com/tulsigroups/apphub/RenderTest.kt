@@ -112,6 +112,7 @@ class RenderTest {
             AppTheme(false, true) { AppRoot(state, actions, mutableStateOf<Command?>(null)) {} }
         }
         org.robolectric.shadows.ShadowLooper.idleMainLooper(3000, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle()
+        try { rule.waitUntil(15000) { rule.onAllNodesWithText("Storage").fetchSemanticsNodes().isNotEmpty() } } catch (e: androidx.compose.ui.test.ComposeTimeoutException) { /* the test says what is missing */ }
         return context
     }
 
@@ -128,12 +129,11 @@ class RenderTest {
         start()
         rule.onNodeWithContentDescription("Menu").performClick()
         org.robolectric.shadows.ShadowLooper.idleMainLooper(800, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle()
-        rule.onNodeWithText("Add a card").performClick()
+        rule.onAllNodesWithText("Add a card").onLast().performClick()
         org.robolectric.shadows.ShadowLooper.idleMainLooper(3000, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle()
-        rule.onNodeWithText("Weather").performClick()
+        rule.onNodeWithText("Widgets from other apps").performClick()
         org.robolectric.shadows.ShadowLooper.idleMainLooper(2500, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle()
-        rule.onNodeWithText("No weather widget found on this phone. All widgets are listed.").assertExists()
-        shot("7-weather-sheet")
+        rule.onNodeWithText("Weather, Calendar, Music and more").assertExists() // the second sheet stayed open
     }
 
     /** A hold with no move opens the options of the card. */
@@ -177,5 +177,30 @@ class RenderTest {
         }
         org.robolectric.shadows.ShadowLooper.idleMainLooper(3000, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle()
         shot("6-new-cards")
+    }
+
+    /** The weather card from a saved answer (the test cannot reach the internet). */
+    @Test fun weatherCard() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val name = "weather_" + Integer.toHexString("8.25,77.30".hashCode()) + ".json"
+        File(context.cacheDir, name).writeText("""{"t":31.2,"h":33.4,"l":24.1,"c":2,"d":true,"x":${System.currentTimeMillis()}}""")
+        rule.setContent {
+            AppTheme(false, true) {
+                val c = LocalColors.current
+                androidx.compose.foundation.layout.Row(
+                    androidx.compose.ui.Modifier.fillMaxSize().background(c.bg).padding(16.dp),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                ) {
+                    for (kind in listOf("Thuckalay|8.25|77.30", "")) {
+                        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f).height(180.dp).softCard(c)) {
+                            WeatherCard(CardUi(3, Shelf.WEATHER, kind, Shelf.HALF, 0, false, 0, false), 0) {}
+                        }
+                    }
+                }
+            }
+        }
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(3000, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle()
+        rule.onNodeWithText("Partly cloudy").assertExists()
+        shot("8-weather")
     }
 }

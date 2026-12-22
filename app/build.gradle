@@ -18,8 +18,8 @@ android {
         applicationId "com.appshub.app"
         minSdk 26
         targetSdk 36
-        versionCode 14
-        versionName "6.2"
+        versionCode 15
+        versionName "6.3"
     }
     signingConfigs {
         test { storeFile rootProject.file("test.keystore"); storePassword "android"; keyAlias "apphub"; keyPassword "android" }

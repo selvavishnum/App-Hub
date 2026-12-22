@@ -16,7 +16,7 @@ Android keeps apps apart, so this is built only from what an app lets another ap
 5. Voice commands inside App Hub (the phone's own recogniser, `RECORD_AUDIO` only, no INTERNET), run on these steps.
 6. Only if the owner asks again: an opt-in AccessibilityService for apps that give nothing else. Play polices it hard, so it is not the default.
 
-Limits that stay: no INTERNET (so no video inside a card, no weather of its own), an app's content cannot be read, only what the app shows as notifications, widgets and shortcuts.
+Limits that stay: an app's content cannot be read, only what the app shows as notifications, widgets and shortcuts. Instagram does not let another app play its Reels. INTERNET is allowed (see Rules) but only through `Net.java`.
 
 ## Status
 
@@ -64,13 +64,13 @@ Data, widgets, services (Java):
 - All text in both apps is English. The owner writes in Tamil and Tanglish: reply to him that way.
 - Look: luxury white. Ground `#FAFAF8`, cards `#FFFFFF` with 28 dp corners and a very soft shadow, text `#111111` and `#6B6B6B`, one gold `#B8975A` used sparingly. No green anywhere. Dark mode is optional, in Settings; white is the default.
 - Motion: only translation, scale and alpha (never size or padding), 200 to 350 ms, one spring (0.8 / 400). With "Remove animations" on, nothing moves.
-- App Hub must never get the INTERNET permission, because it reads notifications.
+- INTERNET was allowed by the owner on 22 Dec 2026 for features that need it (weather first), on one condition: no data of the phone is shared. Every request goes through `Net.java`, which allows only listed hosts; add a host only together with a line in the privacy policy. Notifications, steps, notes and the app list are never sent. Keep the Play Data safety form true to this.
 - Hide the text of notifications from banking apps on the shelf and the widgets.
 - Never put API keys in the code, a commit or a log.
 - Keep the package name `com.appshub.app` and the signing key, or updates will not install over the old version. (It was `com.tulsigroups.apphub` up to 5.4; `com.apphub.app` was tried and Google Play asked to prove ownership of it, so it was dropped. Neither was ever on Google Play. Do not install a build of the Play name on a phone before the app exists in Play Console: the name would be "seen" with the test key.)
 - Raise `versionCode` in `app/build.gradle` and `build.sh` for each release.
 - Keep the stored preference keys, so that an update does not lose the person's cards and groups.
-- Step data stays on the phone and App Hub has no INTERNET permission. Do not add a service, wake-lock or foreground notification for steps.
+- Step data stays on the phone and is never sent (INTERNET exists only for the weather). Do not add a service, wake-lock or foreground notification for steps.
 
 ## Build
 
