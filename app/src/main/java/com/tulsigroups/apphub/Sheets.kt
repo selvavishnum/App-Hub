@@ -175,6 +175,7 @@ fun cardTitle(context: Context, card: CardUi, manager: AppWidgetManager): String
     Shelf.STORAGE -> context.getString(R.string.card_storage)
     Shelf.STEPS -> context.getString(R.string.card_steps)
     Shelf.SHORTS -> context.getString(R.string.card_shorts)
+    Shelf.APP -> Apps.label(context, card.value)
     Shelf.WIDGET -> card.widgetId?.let { id ->
         try { manager.getAppWidgetInfo(id)?.loadLabel(context.packageManager) } catch (e: RuntimeException) { null }
     } ?: context.getString(R.string.widget_gone)
@@ -425,7 +426,7 @@ fun GoalSheet(onDismiss: () -> Unit, onChanged: () -> Unit) {
 // ---- An app found by search: open it, or keep it in "My apps"
 
 @Composable
-fun AppMenuSheet(component: ComponentName, onDismiss: () -> Unit, onOpen: () -> Unit, onPinChanged: (Boolean) -> Unit) {
+fun AppMenuSheet(component: ComponentName, onDismiss: () -> Unit, onOpen: () -> Unit, onPinChanged: (Boolean) -> Unit, onMakeCard: () -> Unit) {
     val context = LocalContext.current
     val label = rememberLabel(component.packageName)
     val pinned by produceState(false, component) { value = withContext(Dispatchers.IO) { Apps.picked(context, Groups.MY).contains(component.flattenToString()) } }
@@ -433,6 +434,7 @@ fun AppMenuSheet(component: ComponentName, onDismiss: () -> Unit, onOpen: () -> 
         SheetTitle(label)
         SheetRow(stringResource(R.string.app_open), onClick = { close(); onOpen() })
         SheetRow(stringResource(if (pinned) R.string.app_unpin else R.string.app_pin), selected = pinned, onClick = { close(); onPinChanged(!pinned) })
+        SheetRow(stringResource(R.string.app_make_card), subtitle = stringResource(R.string.app_make_card_more), onClick = { close(); onMakeCard() })
     }
 }
 

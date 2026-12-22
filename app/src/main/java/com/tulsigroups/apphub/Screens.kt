@@ -173,7 +173,7 @@ fun AppRoot(state: ShelfState, actions: Actions, command: State<Command?>, onCom
     }
 
     Box(Modifier.fillMaxSize().background(c.bg)) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             TopBar(
                 title = tabs[tab].label, searching = searching, query = query, onQuery = { query = it },
                 onMenu = { sheet = Sheet.Menu },
@@ -210,37 +210,40 @@ fun AppRoot(state: ShelfState, actions: Actions, command: State<Command?>, onCom
                 }
             }
         }
-        PillNav(tabs, tab, onSelect = { tab = it }, modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp))
     }
 
     // ---- sheets and questions
     when (val s = sheet) {
         null -> {}
-        Sheet.Menu -> AppSheet({ sheet = null }) { close ->
+        Sheet.Menu -> AppSheet({ if (sheet == s) sheet = null }) { close ->
             SheetTitle(stringResource(R.string.app_name))
             SheetRow(stringResource(R.string.shelf_add), leading = { GlyphIcon(Glyph.Plus, c.ink) }, onClick = { close(); sheet = Sheet.Add })
             SheetRow(stringResource(R.string.shelf_groups), subtitle = stringResource(R.string.shelf_groups_more), leading = { GlyphIcon(Glyph.Eye, c.ink) }, onClick = { close(); sheet = Sheet.Sections })
+            if (tab != 0) SheetRow(stringResource(R.string.nav_home), leading = { GlyphIcon(Glyph.Home, c.ink) }, onClick = { close(); tab = 0 })
+            SheetRow(stringResource(R.string.nav_groups), leading = { GlyphIcon(Glyph.Groups, c.ink) }, onClick = { close(); tab = 1 })
+            SheetRow(stringResource(R.string.nav_steps), leading = { GlyphIcon(Glyph.Steps, c.ink) }, onClick = { close(); tab = 2 })
             SheetRow(stringResource(R.string.nav_settings), leading = { GlyphIcon(Glyph.Settings, c.ink) }, onClick = { close(); tab = 3 })
         }
-        Sheet.Add -> AddSheet({ sheet = null }, onAdd = ::addCard, onOtherWidgets = { sheet = Sheet.OtherWidgets }, onWeather = { sheet = Sheet.Weather }, onSections = { sheet = Sheet.Sections })
-        Sheet.Sections -> SectionsSheet(state, actions.manager) { sheet = null }
-        Sheet.Goal -> GoalSheet({ sheet = null }) { state.stepTick++ }
-        Sheet.OtherWidgets -> OtherWidgetsSheet(actions.manager, { sheet = null }, onBind = actions.bindWidget)
-        Sheet.Weather -> OtherWidgetsSheet(actions.manager, { sheet = null }, onBind = actions.bindWidget, weather = true)
-        Sheet.HideApp -> HideAppSheet({ sheet = null }) { state.reload() }
+        Sheet.Add -> AddSheet({ if (sheet == s) sheet = null }, onAdd = ::addCard, onOtherWidgets = { sheet = Sheet.OtherWidgets }, onWeather = { sheet = Sheet.Weather }, onSections = { sheet = Sheet.Sections })
+        Sheet.Sections -> SectionsSheet(state, actions.manager) { if (sheet == s) sheet = null }
+        Sheet.Goal -> GoalSheet({ if (sheet == s) sheet = null }) { state.stepTick++ }
+        Sheet.OtherWidgets -> OtherWidgetsSheet(actions.manager, { if (sheet == s) sheet = null }, onBind = actions.bindWidget)
+        Sheet.Weather -> OtherWidgetsSheet(actions.manager, { if (sheet == s) sheet = null }, onBind = actions.bindWidget, weather = true)
+        Sheet.HideApp -> HideAppSheet({ if (sheet == s) sheet = null }) { state.reload() }
         is Sheet.Options -> state.card(s.id)?.let { card ->
             OptionsSheet(
-                card, state, actions.manager, { sheet = null },
+                card, state, actions.manager, { if (sheet == s) sheet = null },
                 onEditNote = { sheet = Sheet.NoteEdit(card.id) },
                 onPick = { sheet = Sheet.Picker(it) },
                 onHideApp = { sheet = Sheet.HideApp },
                 onRemove = { if (card.type == Shelf.NOTE && card.value.isNotEmpty()) confirmRemove = card else state.remove(card.id) },
             )
-        } ?: run { sheet = null }
-        is Sheet.NoteEdit -> state.card(s.id)?.let { card -> NoteSheet(card, { sheet = null }) { state.editNote(card.id, it) } } ?: run { sheet = null }
-        is Sheet.Picker -> PickerSheet(s.group, { sheet = null }, onAddWidget = { sheet = Sheet.WidgetSetup(s.group) })
-        is Sheet.WidgetSetup -> WidgetSetupSheet(s.group, { sheet = null }) { view, size -> actions.addWidgetToHome(s.group, view, size) }
-        is Sheet.AppMenu -> AppMenuSheet(s.component, { sheet = null }, onOpen = { actions.openApp(s.component) }, onPinChanged = { pin -> pinApp(context, state, s.component, pin) })
+        } ?: run { if (sheet == s) sheet = null }
+        is Sheet.NoteEdit -> state.card(s.id)?.let { card -> NoteSheet(card, { if (sheet == s) sheet = null }) { state.editNote(card.id, it) } } ?: run { if (sheet == s) sheet = null }
+        is Sheet.Picker -> PickerSheet(s.group, { if (sheet == s) sheet = null }, onAddWidget = { sheet = Sheet.WidgetSetup(s.group) })
+        is Sheet.WidgetSetup -> WidgetSetupSheet(s.group, { if (sheet == s) sheet = null }) { view, size -> actions.addWidgetToHome(s.group, view, size) }
+        is Sheet.AppMenu -> AppMenuSheet(s.component, { if (sheet == s) sheet = null }, onOpen = { actions.openApp(s.component) }, onPinChanged = { pin -> pinApp(context, state, s.component, pin) },
+            onMakeCard = { tab = 0; state.add(Shelf.APP, s.component.packageName, Shelf.WIDE) })
     }
     confirmRemove?.let { card -> ConfirmDialog(stringResource(R.string.note_ask), stringResource(R.string.card_remove), true, { state.remove(card.id) }, { confirmRemove = null }) }
     if (confirmReset) ConfirmDialog(stringResource(R.string.s_reset_ask), stringResource(R.string.s_reset_yes), true, { state.reset() }, { confirmReset = false })
@@ -333,7 +336,7 @@ private fun HomeScreen(
     val tick = state.notifTick + state.resumeTick + state.stepTick
 
     Box(Modifier.fillMaxSize().onGloballyPositioned { viewport = it.boundsInRoot() }) {
-        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp)) {
             when {
                 !state.ready -> repeat(2) {
                     Row(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -359,6 +362,7 @@ private fun HomeScreen(
                         Shelf.CLOCK -> ClockCard(card, onClick = { try { context.startActivity(Intent("android.intent.action.SHOW_ALARMS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: RuntimeException) { actions.toast(R.string.not_installed) } })
                         Shelf.STORAGE -> StorageCard(state.resumeTick, onClick = { try { context.startActivity(Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: RuntimeException) { actions.toast(R.string.not_installed) } })
                         Shelf.STEPS -> StepsCard(card, tick, actions.stepsDenied(), onAsk = actions.askSteps, onGoal = onGoal)
+                        Shelf.APP -> AppCard(card, tick, onOpen = actions.openApp, onOpenNote = actions.openNote)
                         Shelf.SHORTS -> ShortsCard(onOpen = { pkg, link ->
                             context.startActivity(Intent(context, OpenActivity::class.java).putExtra(OpenActivity.PACKAGE, pkg).putExtra(OpenActivity.LINK, link).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         })
@@ -404,7 +408,7 @@ private fun GroupsScreen(state: ShelfState, intro: Boolean, onPick: (String) -> 
         }
     }
     val data = counts
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         itemsIndexed(Groups.ALL, key = { _, g -> g.id }) { index, group ->
             Row(
                 Modifier.fillMaxWidth().riseIn(index, intro).softCard(c).clip(RoundedCornerShape(28.dp)).clickable { onPick(group.id) }.padding(20.dp),
@@ -432,7 +436,7 @@ private fun StepsScreen(state: ShelfState, actions: Actions, onGoal: () -> Unit)
     val context = LocalContext.current
     val tick = state.stepTick + state.resumeTick
     val status = remember(tick) { Steps.status(context) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 120.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         when (status) {
             Steps.NO_SENSOR -> EmptyState(Glyph.Steps, stringResource(R.string.steps_none))
             Steps.NEEDS_PERMISSION -> {
@@ -502,7 +506,7 @@ private fun SettingsScreen(state: ShelfState, actions: Actions, onGoal: () -> Un
     val version = remember { try { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "" } catch (e: Exception) { "" } }
     var confirmUsage by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 120.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp)) {
         SettingsCard(stringResource(R.string.s_look)) {
             SheetRow(stringResource(R.string.s_dark), subtitle = stringResource(R.string.s_dark_more), onClick = { dark = !dark; actions.setDark(dark) }, trailing = { GoldSwitch(dark) { dark = it; actions.setDark(it) } })
             LookSwitch(stringResource(R.string.s_names), null, Look.NAMES)
@@ -562,7 +566,7 @@ private fun SearchResults(query: String, actions: Actions, onMenu: (ComponentNam
         hits.isEmpty() -> EmptyState(Glyph.Search, stringResource(R.string.no_results), Modifier.padding(top = 48.dp))
         else -> LazyVerticalGrid(
             columns = GridCells.Fixed(4), modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(hits, key = { it.component.flattenToString() }) { app ->
                 Column(

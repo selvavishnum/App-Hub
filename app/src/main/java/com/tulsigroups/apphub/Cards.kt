@@ -245,7 +245,6 @@ fun ClockCard(card: CardUi, onClick: () -> Unit) {
         val cal = remember(now) { java.util.Calendar.getInstance().apply { timeInMillis = now } }
         val minute = cal.get(java.util.Calendar.MINUTE)
         val hour = cal.get(java.util.Calendar.HOUR) + minute / 60f
-        val zone = remember { java.util.TimeZone.getDefault().id.substringAfterLast('/').replace('_', ' ') }
         Box(Modifier.fillMaxSize().clickable(onClick = onClick).padding(12.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val r = size.minDimension / 2f
@@ -270,9 +269,6 @@ fun ClockCard(card: CardUi, onClick: () -> Unit) {
                         mid.y - (Math.cos(a) * r * 0.68f).toFloat() - laid.size.height / 2f,
                     ))
                 }
-                val zoneStyle = TextStyle(color = c.soft, fontSize = (r * 0.15f).toSp())
-                val laidZone = measurer.measure(zone, zoneStyle, maxLines = 1)
-                drawText(laidZone, topLeft = Offset(mid.x - laidZone.size.width / 2f, mid.y + r * 0.34f - laidZone.size.height / 2f))
                 fun hand(turn: Float, length: Float, width: Float, color: Color) {
                     val a = Math.toRadians(turn * 360.0)
                     drawLine(color, mid, Offset(mid.x + (Math.sin(a) * r * length).toFloat(), mid.y - (Math.cos(a) * r * length).toFloat()), strokeWidth = width, cap = StrokeCap.Round)
@@ -468,6 +464,46 @@ fun ShortsCard(onOpen: (pkg: String, link: String) -> Unit) {
                     AppIcon(pkg, null, 44.dp)
                     Text(name, color = c.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
                 }
+            }
+        }
+    }
+}
+
+// ---- A card made of any app
+
+/**
+ * A widget that App Hub makes for an app that has none: its icon, how many new notifications it has, the latest one
+ * (the important one first), and a tap that opens the app. An app's own data cannot be read by another app,
+ * so notifications are all that can be shown.
+ */
+@Composable
+fun AppCard(card: CardUi, tick: Int, onOpen: (ComponentName) -> Unit, onOpenNote: (NotifyService.Note) -> Unit) {
+    val c = LocalColors.current
+    val context = LocalContext.current
+    val pkg = card.value
+    val label = rememberLabel(pkg)
+    val component = remember(pkg) { context.packageManager.getLaunchIntentForPackage(pkg)?.component }
+    val notes = remember(tick, pkg) { NotifyService.ofPackage(context, pkg) }
+    val hide = !Look.on(context, Look.TEXTS) || Groups.isBank(pkg, label)
+    Column(Modifier.fillMaxSize().clickable { component?.let(onOpen) }.padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(width = 62.dp, height = 56.dp)) {
+                AppIcon(pkg, component, 48.dp, Modifier.align(Alignment.BottomStart))
+                if (notes.isNotEmpty()) CountBadge(notes.size, Modifier.align(Alignment.TopEnd))
+            }
+            Column(Modifier.padding(start = 6.dp)) {
+                Text(label, color = c.ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (component == null) Text(stringResource(R.string.app_card_gone), color = c.soft, fontSize = 12.sp)
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        val latest = notes.firstOrNull()
+        if (latest == null) {
+            Text(stringResource(R.string.app_card_none), color = c.soft, fontSize = 13.sp)
+        } else {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.pill).clickable { onOpenNote(latest) }.padding(12.dp)) {
+                Text(if (hide || latest.title.isEmpty()) label else latest.title, color = c.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (hide) stringResource(R.string.bank_hidden) else latest.text, color = c.soft, fontSize = 13.sp, maxLines = if (card.size == Shelf.HALF) 2 else 3, overflow = TextOverflow.Ellipsis)
             }
         }
     }

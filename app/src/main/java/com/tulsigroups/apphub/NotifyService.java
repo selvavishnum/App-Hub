@@ -75,6 +75,24 @@ public class NotifyService extends NotificationListenerService {
         return notes;
     }
 
+    /** The notes of one app, important first. */
+    static List<Note> ofPackage(Context context, String packageName) {
+        List<Note> notes = new ArrayList<>();
+        for (Note note : all) if (note.packageName.equals(packageName)) notes.add(note);
+        for (Note note : notes) {
+            note.score = Priority.score(context, note);
+            note.important = note.score >= Priority.THRESHOLD;
+        }
+        Collections.sort(notes, new Comparator<Note>() {
+            @Override
+            public int compare(Note a, Note b) {
+                if (a.important != b.important) return a.important ? -1 : 1;
+                return Long.compare(b.time, a.time);
+            }
+        });
+        return notes;
+    }
+
     static Map<String, Integer> counts(Context context, String group) {
         Map<String, Integer> counts = new HashMap<>();
         for (Note note : notes(context, group)) {

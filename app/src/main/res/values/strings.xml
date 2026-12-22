@@ -46,6 +46,10 @@
     <string name="widget_failed">The widget was not added</string>
     <string name="card_note">Note</string>
     <string name="card_steps">Steps</string>
+    <string name="app_make_card">Make a widget of this app</string>
+    <string name="app_make_card_more">A card with its icon, its new notifications and a tap to open</string>
+    <string name="app_card_none">No new notifications</string>
+    <string name="app_card_gone">This app is not installed</string>
     <string name="card_shorts">Reels and Shorts</string>
     <string name="card_shorts_more">Opens Instagram Reels or YouTube Shorts in their app</string>
     <string name="card_weather">Weather</string>

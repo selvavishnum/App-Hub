@@ -26,6 +26,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Rule
@@ -87,8 +89,10 @@ class RenderTest {
             AppTheme(dark, true) { AppRoot(state, actions, mutableStateOf<Command?>(null)) {} }
         }
         rule.waitForIdle()
-        org.robolectric.shadows.ShadowLooper.idleMainLooper(1500, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle()
-        if (tab != null) { rule.onNodeWithContentDescription(tab).performClick(); org.robolectric.shadows.ShadowLooper.idleMainLooper(600, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle() }
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(3000, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle()
+        if (tab != null) {
+            rule.onNodeWithContentDescription("Menu").performClick(); org.robolectric.shadows.ShadowLooper.idleMainLooper(800, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle()
+            rule.onAllNodesWithText(tab).onLast().performClick(); org.robolectric.shadows.ShadowLooper.idleMainLooper(600, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle() }
         shot(name)
     }
 
@@ -107,7 +111,7 @@ class RenderTest {
             val actions = remember { Actions(AppWidgetManager.getInstance(context), AppWidgetHost(context, 7001), {}, {}, {}, { false }, {}, { _, _, _ -> }, {}, {}) }
             AppTheme(false, true) { AppRoot(state, actions, mutableStateOf<Command?>(null)) {} }
         }
-        org.robolectric.shadows.ShadowLooper.idleMainLooper(1500, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle()
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(3000, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle()
         return context
     }
 
@@ -117,6 +121,19 @@ class RenderTest {
         rule.onNodeWithContentDescription("Menu").performClick()
         org.robolectric.shadows.ShadowLooper.idleMainLooper(800, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle()
         rule.onNodeWithText("Sections").assertExists()
+    }
+
+    /** A sheet that opens another sheet must not be closed by the first one's late dismiss (this was the bug on the phone). */
+    @Test fun sheetChain() {
+        start()
+        rule.onNodeWithContentDescription("Menu").performClick()
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(800, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle()
+        rule.onNodeWithText("Add a card").performClick()
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(3000, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle()
+        rule.onNodeWithText("Weather").performClick()
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(2500, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle()
+        rule.onNodeWithText("No weather widget found on this phone. All widgets are listed.").assertExists()
+        shot("7-weather-sheet")
     }
 
     /** A hold with no move opens the options of the card. */
@@ -158,7 +175,7 @@ class RenderTest {
                 }
             }
         }
-        org.robolectric.shadows.ShadowLooper.idleMainLooper(1500, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle()
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(3000, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle()
         shot("6-new-cards")
     }
 }
