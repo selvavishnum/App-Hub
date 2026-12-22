@@ -174,6 +174,7 @@ fun cardTitle(context: Context, card: CardUi, manager: AppWidgetManager): String
     Shelf.CLOCK -> context.getString(R.string.card_clock)
     Shelf.STORAGE -> context.getString(R.string.card_storage)
     Shelf.STEPS -> context.getString(R.string.card_steps)
+    Shelf.SHORTS -> context.getString(R.string.card_shorts)
     Shelf.WIDGET -> card.widgetId?.let { id ->
         try { manager.getAppWidgetInfo(id)?.loadLabel(context.packageManager) } catch (e: RuntimeException) { null }
     } ?: context.getString(R.string.widget_gone)
@@ -183,9 +184,11 @@ fun cardTitle(context: Context, card: CardUi, manager: AppWidgetManager): String
 // ---- Add a card
 
 @Composable
-fun AddSheet(onDismiss: () -> Unit, onAdd: (type: String, value: String, size: Int) -> Unit, onOtherWidgets: () -> Unit, onSections: () -> Unit) {
+fun AddSheet(onDismiss: () -> Unit, onAdd: (type: String, value: String, size: Int) -> Unit, onOtherWidgets: () -> Unit, onWeather: () -> Unit, onSections: () -> Unit) {
     AppSheet(onDismiss) { close ->
         SheetTitle(stringResource(R.string.shelf_add))
+        SheetRow(stringResource(R.string.card_weather), subtitle = stringResource(R.string.card_weather_more), onClick = { close(); onWeather() })
+        SheetRow(stringResource(R.string.card_shorts), subtitle = stringResource(R.string.card_shorts_more), onClick = { close(); onAdd(Shelf.SHORTS, "", Shelf.WIDE) })
         SheetRow(stringResource(R.string.other_widgets), subtitle = stringResource(R.string.other_widgets_more), onClick = { close(); onOtherWidgets() })
         SheetRow(stringResource(R.string.shelf_groups), subtitle = stringResource(R.string.shelf_groups_more), onClick = { close(); onSections() })
         SheetRow(stringResource(R.string.card_note), onClick = { close(); onAdd(Shelf.NOTE, "", Shelf.HALF) })
@@ -436,7 +439,7 @@ fun AppMenuSheet(component: ComponentName, onDismiss: () -> Unit, onOpen: () -> 
 // ---- Widgets of other apps: first the app, then its widget
 
 @Composable
-fun OtherWidgetsSheet(manager: AppWidgetManager, onDismiss: () -> Unit, onBind: (AppWidgetProviderInfo) -> Unit) {
+fun OtherWidgetsSheet(manager: AppWidgetManager, onDismiss: () -> Unit, onBind: (AppWidgetProviderInfo) -> Unit, weather: Boolean = false) {
     val context = LocalContext.current
     val apps by produceState<Map<String, List<AppWidgetProviderInfo>>?>(null) {
         value = withContext(Dispatchers.IO) {
@@ -449,10 +452,22 @@ fun OtherWidgetsSheet(manager: AppWidgetManager, onDismiss: () -> Unit, onBind: 
         }
     }
     var open by remember { mutableStateOf<String?>(null) }
+    // The weather needs the internet, which App Hub never has: it shows the weather widget that the phone already has.
+    val flat = remember(apps, weather) {
+        if (!weather) emptyList() else apps.orEmpty().values.flatten().filter {
+            (it.provider.packageName + " " + it.loadLabel(context.packageManager)).contains("weather", ignoreCase = true)
+        }
+    }
     AppSheet(onDismiss) { close ->
         val list = apps
         val chosen = open
-        if (chosen == null) {
+        if (weather && list != null && flat.isNotEmpty()) {
+            SheetTitle(stringResource(R.string.card_weather), stringResource(R.string.card_weather_more))
+            for (info in flat) {
+                SheetRow(info.loadLabel(context.packageManager), leading = { AppIcon(info.provider.packageName, null, 36.dp) }, onClick = { close(); onBind(info) })
+            }
+        } else if (chosen == null) {
+            if (weather && list != null) Text(stringResource(R.string.weather_none), color = LocalColors.current.soft, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
             SheetTitle(stringResource(R.string.other_widgets), stringResource(R.string.other_widgets_more))
             if (list == null) repeat(5) { Box(Modifier.fillMaxWidth().padding(vertical = 6.dp).height(40.dp).clip(RoundedCornerShape(12.dp)).skeleton()) }
             else for ((label, widgets) in list) {

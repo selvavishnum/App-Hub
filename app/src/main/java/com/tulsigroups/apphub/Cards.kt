@@ -11,6 +11,7 @@ import android.text.format.DateUtils
 import android.text.format.Formatter
 import android.view.View
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -42,7 +43,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -116,8 +126,10 @@ fun GroupCard(
                         Modifier.clip(RoundedCornerShape(14.dp)).clickable { onOpen(component) }.padding(vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Box {
-                            AppIcon(component.packageName, component, iconSize)
+                        // A box of a fixed size, a little wider and higher than the icon: the badge sits on the corner INSIDE it,
+                        // so the cell never cuts it.
+                        Box(Modifier.size(width = iconSize + 14.dp, height = iconSize + 7.dp)) {
+                            AppIcon(component.packageName, component, iconSize, Modifier.align(Alignment.BottomCenter))
                             if (count > 0) CountBadge(count, Modifier.align(Alignment.TopEnd))
                         }
                         if (showNames) Text(label, color = c.ink, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp, start = 2.dp, end = 2.dp))
@@ -167,7 +179,10 @@ fun NotesCard(card: CardUi, tick: Int, onPick: () -> Unit, onOpenNote: (NotifySe
                     ) {
                         AppIcon(note.packageName, null, 28.dp)
                         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                            Text(if (bank || note.title.isEmpty()) label else note.title, color = c.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (note.important) Box(Modifier.padding(end = 6.dp).size(7.dp).background(c.gold, androidx.compose.foundation.shape.CircleShape))
+                                Text(if (bank || note.title.isEmpty()) label else note.title, color = c.ink, fontSize = 14.sp, fontWeight = if (note.important) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
                             Text(if (bank) stringResource(R.string.bank_hidden) else note.text, color = c.soft, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Text(noteTime(context, note.time), color = c.soft, fontSize = 11.sp)
@@ -223,11 +238,56 @@ fun ClockCard(card: CardUi, onClick: () -> Unit) {
             delay(60_000 - now % 60_000 + 50) // wakes once a minute, only while the shelf is on the screen
         }
     }
-    val time = remember(now) { SimpleDateFormat(if (DateFormat.is24HourFormat(context)) "H:mm" else "h:mm", Locale.getDefault()).format(Date(now)) }
     val date = remember(now) { SimpleDateFormat("EEE, d MMM", Locale.getDefault()).format(Date(now)) }
-    Column(Modifier.fillMaxSize().clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text(time, color = c.ink, fontSize = if (card.size == Shelf.HALF) 40.sp else 64.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        Text(date, color = c.soft, fontSize = 15.sp)
+    if (card.size == Shelf.HALF) {
+        // A small card is a round clock face, like the clock widgets of the phone makers.
+        val measurer = rememberTextMeasurer()
+        val cal = remember(now) { java.util.Calendar.getInstance().apply { timeInMillis = now } }
+        val minute = cal.get(java.util.Calendar.MINUTE)
+        val hour = cal.get(java.util.Calendar.HOUR) + minute / 60f
+        val zone = remember { java.util.TimeZone.getDefault().id.substringAfterLast('/').replace('_', ' ') }
+        Box(Modifier.fillMaxSize().clickable(onClick = onClick).padding(12.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val r = size.minDimension / 2f
+                val mid = Offset(size.width / 2f, size.height / 2f)
+                for (i in 0 until 60) {
+                    val big = i % 5 == 0
+                    val a = Math.toRadians(i * 6.0)
+                    val from = r * (if (big) 0.86f else 0.92f)
+                    drawLine(
+                        if (big) c.ink else c.soft.copy(alpha = 0.5f),
+                        Offset(mid.x + (Math.sin(a) * from).toFloat(), mid.y - (Math.cos(a) * from).toFloat()),
+                        Offset(mid.x + (Math.sin(a) * r * 0.99f).toFloat(), mid.y - (Math.cos(a) * r * 0.99f).toFloat()),
+                        strokeWidth = if (big) 2.2.dp.toPx() else 1.dp.toPx(), cap = StrokeCap.Round,
+                    )
+                }
+                val style = TextStyle(color = c.ink, fontSize = (r * 0.2f).toSp(), fontWeight = FontWeight.Medium)
+                for (n in intArrayOf(12, 3, 6, 9)) {
+                    val a = Math.toRadians(n % 12 * 30.0)
+                    val laid = measurer.measure(n.toString(), style)
+                    drawText(laid, topLeft = Offset(
+                        mid.x + (Math.sin(a) * r * 0.68f).toFloat() - laid.size.width / 2f,
+                        mid.y - (Math.cos(a) * r * 0.68f).toFloat() - laid.size.height / 2f,
+                    ))
+                }
+                val zoneStyle = TextStyle(color = c.soft, fontSize = (r * 0.15f).toSp())
+                val laidZone = measurer.measure(zone, zoneStyle, maxLines = 1)
+                drawText(laidZone, topLeft = Offset(mid.x - laidZone.size.width / 2f, mid.y + r * 0.34f - laidZone.size.height / 2f))
+                fun hand(turn: Float, length: Float, width: Float, color: Color) {
+                    val a = Math.toRadians(turn * 360.0)
+                    drawLine(color, mid, Offset(mid.x + (Math.sin(a) * r * length).toFloat(), mid.y - (Math.cos(a) * r * length).toFloat()), strokeWidth = width, cap = StrokeCap.Round)
+                }
+                hand(hour / 12f, 0.5f, 5.dp.toPx(), c.ink)
+                hand(minute / 60f, 0.74f, 3.5.dp.toPx(), c.ink)
+                drawCircle(c.gold, 5.dp.toPx(), mid)
+            }
+        }
+    } else {
+        val time = remember(now) { SimpleDateFormat(if (DateFormat.is24HourFormat(context)) "H:mm" else "h:mm", Locale.getDefault()).format(Date(now)) }
+        Column(Modifier.fillMaxSize().clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Text(time, color = c.ink, fontSize = 64.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(date, color = c.soft, fontSize = 15.sp)
+        }
     }
 }
 
@@ -254,6 +314,7 @@ fun StorageCard(tick: Int, onClick: () -> Unit) {
             Text(Formatter.formatShortFileSize(context, d.second), color = c.ink, fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             Text(stringResource(R.string.storage_free), color = c.soft, fontSize = 13.sp)
             Spacer(Modifier.weight(1f))
+            Text(Formatter.formatShortFileSize(context, d.first - d.second) + " / " + Formatter.formatShortFileSize(context, d.first), color = c.soft, fontSize = 12.sp, maxLines = 1, modifier = Modifier.padding(bottom = 6.dp))
             Bar(if (d.first > 0) (d.first - d.second).toFloat() / d.first else 0f)
         }
     }
@@ -276,8 +337,8 @@ fun StepsCard(card: CardUi, tick: Int, denied: Boolean, onAsk: () -> Unit, onGoa
     val c = LocalColors.current
     val context = LocalContext.current
     val status = remember(tick) { Steps.status(context) }
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        CardTitle(stringResource(R.string.card_steps))
+    Column(Modifier.fillMaxSize().padding(if (card.size == Shelf.HALF && status != Steps.NEEDS_PERMISSION && status != Steps.NO_SENSOR) 10.dp else 16.dp)) {
+        if (card.size != Shelf.HALF || status == Steps.NEEDS_PERMISSION || status == Steps.NO_SENSOR) CardTitle(stringResource(R.string.card_steps))
         when (status) {
             Steps.NO_SENSOR -> Text(stringResource(R.string.steps_none), color = c.soft, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
             Steps.NEEDS_PERMISSION -> Text(
@@ -288,6 +349,10 @@ fun StepsCard(card: CardUi, tick: Int, denied: Boolean, onAsk: () -> Unit, onGoa
                 val today = remember(tick) { Steps.today(context) }
                 val goal = remember(tick) { Steps.goal(context) }
                 val percent = remember(tick) { Steps.percent(context) }
+                if (card.size == Shelf.HALF) {
+                    StepsRing(today, goal, onGoal)
+                    return@Column
+                }
                 Column(Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).clickable(onClick = onGoal)) {
                     Text(Steps.format(today), color = c.ink, fontSize = if (card.size == Shelf.HALF) 28.sp else 40.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     Text(stringResource(R.string.steps_of, Steps.format(goal), percent), color = c.soft, fontSize = 13.sp, maxLines = 1)
@@ -299,6 +364,29 @@ fun StepsCard(card: CardUi, tick: Int, denied: Boolean, onAsk: () -> Unit, onGoa
                     }
                 }
             }
+        }
+    }
+}
+
+/** The small Steps card: a gold ring that fills toward the goal, the count and an estimated distance inside it. */
+@Composable
+fun StepsRing(today: Int, goal: Int, onClick: () -> Unit) {
+    val c = LocalColors.current
+    val sweep by animateFloatAsState((today.toFloat() / goal.coerceAtLeast(1)).coerceIn(0f, 1f), fadeSpec(350), label = "ring")
+    // an average stride of 0.72 m: a guess, so it is shown with "about"
+    val km = today * 0.00072
+    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize().padding(2.dp)) {
+            val stroke = 10.dp.toPx()
+            val side = size.minDimension - stroke
+            val topLeft = Offset((size.width - side) / 2f, (size.height - side) / 2f)
+            drawArc(c.pill, 135f, 270f, false, topLeft, Size(side, side), style = Stroke(stroke, cap = StrokeCap.Round))
+            if (sweep > 0f) drawArc(c.gold, 135f, 270f * sweep, false, topLeft, Size(side, side), style = Stroke(stroke, cap = StrokeCap.Round))
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            GlyphIcon(Glyph.Steps, c.gold, size = 22.dp)
+            Text(Steps.format(today), color = c.ink, fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text("\u2248 " + String.format(Locale.getDefault(), "%.1f km", km), color = c.soft, fontSize = 12.sp, maxLines = 1)
         }
     }
 }
@@ -354,5 +442,33 @@ fun HostedWidget(card: CardUi, host: AppWidgetHost, manager: AppWidgetManager) {
         }
     } else {
         AndroidView(factory = { view }, modifier = Modifier.fillMaxSize())
+    }
+}
+
+// ---- Reels and Shorts
+
+/**
+ * Two keys that open the Reels page of Instagram and the Shorts page of YouTube inside their own apps.
+ * A widget or a card cannot play a video of another app, and App Hub has no internet permission, so it opens the app on that page.
+ */
+@Composable
+fun ShortsCard(onOpen: (pkg: String, link: String) -> Unit) {
+    val c = LocalColors.current
+    Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp)) {
+        CardTitle(stringResource(R.string.card_shorts))
+        Row(Modifier.fillMaxSize().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            for ((pkg, name, link) in listOf(
+                Triple("com.instagram.android", "Reels", "https://www.instagram.com/reels/"),
+                Triple("com.google.android.youtube", "Shorts", "https://www.youtube.com/shorts/"),
+            )) {
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(20.dp)).background(c.pill).clickable { onOpen(pkg, link) },
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                ) {
+                    AppIcon(pkg, null, 44.dp)
+                    Text(name, color = c.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
+                }
+            }
+        }
     }
 }

@@ -114,6 +114,7 @@ sealed interface Sheet {
     data object Sections : Sheet
     data object Goal : Sheet
     data object OtherWidgets : Sheet
+    data object Weather : Sheet
     data object HideApp : Sheet
     data class Options(val id: Long) : Sheet
     data class NoteEdit(val id: Long) : Sheet
@@ -221,10 +222,11 @@ fun AppRoot(state: ShelfState, actions: Actions, command: State<Command?>, onCom
             SheetRow(stringResource(R.string.shelf_groups), subtitle = stringResource(R.string.shelf_groups_more), leading = { GlyphIcon(Glyph.Eye, c.ink) }, onClick = { close(); sheet = Sheet.Sections })
             SheetRow(stringResource(R.string.nav_settings), leading = { GlyphIcon(Glyph.Settings, c.ink) }, onClick = { close(); tab = 3 })
         }
-        Sheet.Add -> AddSheet({ sheet = null }, onAdd = ::addCard, onOtherWidgets = { sheet = Sheet.OtherWidgets }, onSections = { sheet = Sheet.Sections })
+        Sheet.Add -> AddSheet({ sheet = null }, onAdd = ::addCard, onOtherWidgets = { sheet = Sheet.OtherWidgets }, onWeather = { sheet = Sheet.Weather }, onSections = { sheet = Sheet.Sections })
         Sheet.Sections -> SectionsSheet(state, actions.manager) { sheet = null }
         Sheet.Goal -> GoalSheet({ sheet = null }) { state.stepTick++ }
         Sheet.OtherWidgets -> OtherWidgetsSheet(actions.manager, { sheet = null }, onBind = actions.bindWidget)
+        Sheet.Weather -> OtherWidgetsSheet(actions.manager, { sheet = null }, onBind = actions.bindWidget, weather = true)
         Sheet.HideApp -> HideAppSheet({ sheet = null }) { state.reload() }
         is Sheet.Options -> state.card(s.id)?.let { card ->
             OptionsSheet(
@@ -357,6 +359,9 @@ private fun HomeScreen(
                         Shelf.CLOCK -> ClockCard(card, onClick = { try { context.startActivity(Intent("android.intent.action.SHOW_ALARMS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: RuntimeException) { actions.toast(R.string.not_installed) } })
                         Shelf.STORAGE -> StorageCard(state.resumeTick, onClick = { try { context.startActivity(Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: RuntimeException) { actions.toast(R.string.not_installed) } })
                         Shelf.STEPS -> StepsCard(card, tick, actions.stepsDenied(), onAsk = actions.askSteps, onGoal = onGoal)
+                        Shelf.SHORTS -> ShortsCard(onOpen = { pkg, link ->
+                            context.startActivity(Intent(context, OpenActivity::class.java).putExtra(OpenActivity.PACKAGE, pkg).putExtra(OpenActivity.LINK, link).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        })
                         Shelf.WIDGET -> HostedWidget(card, actions.host, actions.manager)
                         else -> {}
                     }

@@ -33,6 +33,11 @@ public class NotifyService extends NotificationListenerService {
         long time;
         PendingIntent open;
         Bitmap picture;
+        /** What the app itself says: a call or an alarm weighs more than a promotion. */
+        float base;
+        /** Learned from what the person opens (see Priority). Set when the list is asked for. */
+        float score;
+        boolean important;
     }
 
     private static volatile List<Note> all = Collections.emptyList();
@@ -53,6 +58,20 @@ public class NotifyService extends NotificationListenerService {
         Set<String> picked = Apps.pickedPackages(context, group);
         List<Note> notes = new ArrayList<>();
         for (Note note : all) if (picked.contains(note.packageName)) notes.add(note);
+        // The important ones first (most important on top), the rest by time. A notification that is
+        // opened often, or from a chat that is opened often, is the one that is guessed to matter.
+        for (Note note : notes) {
+            note.score = Priority.score(context, note);
+            note.important = note.score >= Priority.THRESHOLD;
+        }
+        Collections.sort(notes, new Comparator<Note>() {
+            @Override
+            public int compare(Note a, Note b) {
+                if (a.important != b.important) return a.important ? -1 : 1;
+                if (a.important && Float.compare(a.score, b.score) != 0) return Float.compare(b.score, a.score);
+                return Long.compare(b.time, a.time);
+            }
+        });
         return notes;
     }
 
@@ -149,6 +168,7 @@ public class NotifyService extends NotificationListenerService {
             note.text = words(n, Notification.EXTRA_TEXT);
             note.time = item.getPostTime();
             note.open = n.contentIntent;
+            note.base = base(n);
             if (note.title.isEmpty() && note.text.isEmpty()) continue;
             if (notes.size() < 60) note.picture = picture(n);
             notes.add(note);
@@ -183,6 +203,23 @@ public class NotifyService extends NotificationListenerService {
             return bitmap;
         } catch (Exception | OutOfMemoryError e) {
             return null;
+        }
+    }
+
+    /** Calls, alarms and reminders weigh most, then messages. The rest weighs nothing until the person opens it. */
+    private static float base(Notification n) {
+        String category = n.category;
+        if (category == null) return 0f;
+        switch (category) {
+            case Notification.CATEGORY_CALL:
+            case Notification.CATEGORY_ALARM:
+            case Notification.CATEGORY_REMINDER:
+                return 1.5f;
+            case Notification.CATEGORY_MESSAGE:
+            case Notification.CATEGORY_EMAIL:
+                return 0.5f;
+            default:
+                return 0f;
         }
     }
 

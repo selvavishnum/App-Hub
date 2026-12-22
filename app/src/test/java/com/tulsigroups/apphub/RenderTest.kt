@@ -10,6 +10,12 @@ import android.content.pm.PackageInfo
 import android.graphics.Bitmap
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -119,5 +125,40 @@ class RenderTest {
         rule.onNodeWithText("Storage").performTouchInput { longClick() }
         org.robolectric.shadows.ShadowLooper.idleMainLooper(1200, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle()
         rule.onNodeWithText("Remove").assertExists()
+    }
+
+    /** The new cards, with badges on three apps: the badge must stay whole inside its cell. */
+    @Test fun newCards() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        addApps(context)
+        rule.setContent {
+            AppTheme(false, true) {
+                val c = LocalColors.current
+                androidx.compose.foundation.layout.Column(
+                    androidx.compose.ui.Modifier.fillMaxSize().background(c.bg).padding(16.dp),
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                ) {
+                    fun card(h: Int, content: @androidx.compose.runtime.Composable () -> Unit): @androidx.compose.runtime.Composable () -> Unit = {
+                        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxWidth().height(h.dp).softCard(c)) { content() }
+                    }
+                    val apps = listOf("com.instagram.android", "com.whatsapp", "com.google.android.youtube", "com.spotify.music").map { ComponentName(it, "$it.Main") }
+                    card(150) {
+                        GroupCard(CardUi(1, Shelf.GROUP, Groups.MY, Shelf.WIDE, 0, false, 0, false), apps,
+                            mapOf("com.instagram.android" to 5, "com.whatsapp" to 7, "com.spotify.music" to 123), true, 56.dp, {}, {})
+                    }()
+                    androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f).height(180.dp).softCard(c)) {
+                            ClockCard(CardUi(2, Shelf.CLOCK, "", Shelf.HALF, 0, false, 0, false)) {}
+                        }
+                        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f).height(180.dp).softCard(c)) {
+                            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(10.dp)) { StepsRing(6120, 8000) {} }
+                        }
+                    }
+                    card(140) { ShortsCard { _, _ -> } }()
+                }
+            }
+        }
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(1500, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle()
+        shot("6-new-cards")
     }
 }

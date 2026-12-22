@@ -42,6 +42,10 @@ public class OpenActivity extends Activity {
     private boolean open(Intent asked) {
         String key = asked.getStringExtra(NOTE);
         NotifyService.Note note = key == null ? null : NotifyService.find(key);
+        if (note != null) {
+            // The person opened it: that is the sign that it matters. Banking apps are not learned.
+            Priority.tapped(this, note, Groups.isBank(note.packageName, Apps.label(this, note.packageName)));
+        }
         if (note != null && note.open != null) {
             try {
                 startIntentSender(note.open.getIntentSender(), null, 0, 0, 0, allowStart());

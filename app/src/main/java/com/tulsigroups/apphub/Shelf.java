@@ -15,7 +15,7 @@ import java.util.Set;
 /** What stands on the shelf, in order. */
 public final class Shelf {
     static final String WIDGET = "widget", GROUP = "group", NOTES = "notes", NOTE = "note",
-            CLOCK = "clock", STORAGE = "storage", STEPS = "steps";
+            CLOCK = "clock", STORAGE = "storage", STEPS = "steps", SHORTS = "shorts";
     /** Half a row, a whole row, a whole row of double height. */
     static final int HALF = 0, WIDE = 1, LARGE = 2;
 
@@ -51,7 +51,7 @@ public final class Shelf {
     }
 
     private static boolean known(String type) {
-        for (String one : new String[]{WIDGET, GROUP, NOTES, NOTE, CLOCK, STORAGE, STEPS}) if (one.equals(type)) return true;
+        for (String one : new String[]{WIDGET, GROUP, NOTES, NOTE, CLOCK, STORAGE, STEPS, SHORTS}) if (one.equals(type)) return true;
         return false;
     }
 

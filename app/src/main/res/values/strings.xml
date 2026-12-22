@@ -46,6 +46,11 @@
     <string name="widget_failed">The widget was not added</string>
     <string name="card_note">Note</string>
     <string name="card_steps">Steps</string>
+    <string name="card_shorts">Reels and Shorts</string>
+    <string name="card_shorts_more">Opens Instagram Reels or YouTube Shorts in their app</string>
+    <string name="card_weather">Weather</string>
+    <string name="card_weather_more">The weather widget that your phone already has</string>
+    <string name="weather_none">No weather widget found on this phone. All widgets are listed.</string>
     <string name="nav_home">Home</string>
     <string name="nav_groups">Groups</string>
     <string name="nav_steps">Steps</string>
@@ -157,7 +162,7 @@
         <item>Apps on your phone</item>
         <item>To show your apps and open them, App Hub reads the list of apps that have a launcher icon. The list is used on the screen. Only the apps that you pick for each group are saved, on the phone.</item>
         <item>Notifications</item>
-        <item>If you turn on notification access, App Hub reads the notifications of the apps that you chose, to show them on the shelf and the Home screen widgets. They are kept in memory only and are not saved. Text from banking apps is hidden. You can turn the access off at any time in Android settings.</item>
+        <item>If you turn on notification access, App Hub reads the notifications of the apps that you chose, to show them on the shelf and the Home screen widgets. They are kept in memory only and are not saved. To put the important ones first, App Hub notes which notifications you open from it: a count for the app and a code made from the name of the sender (not the name itself), in a small file in its cache. Banking apps are never noted, and their text is hidden. You can turn the access off at any time in Android settings.</item>
         <item>Steps</item>
         <item>If you allow physical activity (Android calls it activity recognition), App Hub reads the step counter of your phone. It saves the steps of today, the last 14 days and your goal, on the phone. It uses no location. It keeps no service running: it reads the counter when you open it, when a widget updates, and once near midnight.</item>
         <item>Frequent apps</item>
