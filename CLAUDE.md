@@ -68,7 +68,8 @@ Data, widgets, services (Java):
 - Hide the text of notifications from banking apps on the shelf and the widgets.
 - Never put API keys in the code, a commit or a log.
 - Keep the package name `com.appshub.app` and the signing key, or updates will not install over the old version. (It was `com.tulsigroups.apphub` up to 5.4; `com.apphub.app` was tried and Google Play asked to prove ownership of it, so it was dropped. Neither was ever on Google Play. Do not install a build of the Play name on a phone before the app exists in Play Console: the name would be "seen" with the test key.)
-- Raise `versionCode` in `app/build.gradle` and `build.sh` for each release.
+- Owner's rule (23 Dec 2026): show a preview BEFORE starting any release build (APK or AAB), and only then build. The preview is the Robolectric pictures of the changed screens (`RenderTest`, `-Pshots=<folder>`), sent to the owner first. Say what a preview cannot show (sheets, hosted widgets, touch, animation).
+- Raise `versionCode` in `app/build.gradle` for each release (`build.sh` is gone).
 - Keep the stored preference keys, so that an update does not lose the person's cards and groups.
 - Step data stays on the phone and is never sent (INTERNET exists only for the weather). Do not add a service, wake-lock or foreground notification for steps.
 
