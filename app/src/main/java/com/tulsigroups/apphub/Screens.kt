@@ -103,6 +103,7 @@ class Actions(
     val addWidgetToHome: (group: String, view: String, sizeIndex: Int) -> Unit,
     val setDark: (Boolean) -> Unit,
     val toast: (Int) -> Unit,
+    val bindMany: (List<AppWidgetProviderInfo>) -> Unit = {},
 )
 
 /** Something that Android (or a widget) asked the shelf to open. */
@@ -114,6 +115,7 @@ sealed interface Sheet {
     data object Sections : Sheet
     data object Goal : Sheet
     data object OtherWidgets : Sheet
+    data object MyWidgets : Sheet
     data class City(val id: Long) : Sheet
     data object HideApp : Sheet
     data class Options(val id: Long) : Sheet
@@ -140,6 +142,15 @@ fun AppRoot(state: ShelfState, actions: Actions, command: State<Command?>, onCom
     var confirmReset by remember { mutableStateOf(false) }
     var intro by rememberSaveable { mutableStateOf(true) }
     LaunchedEffect(state.ready) { if (state.ready) { delay(900); intro = false } }
+    // Once, on a new shelf: offer the usual widgets, if this phone has any of them.
+    LaunchedEffect(state.ready) {
+        if (!state.ready || state.cards.any { it.type == Shelf.WIDGET }) return@LaunchedEffect
+        val prefs = context.getSharedPreferences("shelf", android.content.Context.MODE_PRIVATE)
+        if (prefs.getBoolean("widgets_offered", false)) return@LaunchedEffect
+        prefs.edit().putBoolean("widgets_offered", true).apply()
+        val any = withContext(Dispatchers.IO) { usualWidgets(context, actions.manager).isNotEmpty() }
+        if (any) { delay(1200); if (sheet == null) sheet = Sheet.MyWidgets }
+    }
 
     val tabs = listOf(
         NavTab(Glyph.Home, stringResource(R.string.nav_home)),
@@ -224,9 +235,10 @@ fun AppRoot(state: ShelfState, actions: Actions, command: State<Command?>, onCom
             SheetRow(stringResource(R.string.nav_steps), leading = { GlyphIcon(Glyph.Steps, c.ink) }, onClick = { close(); tab = 2 })
             SheetRow(stringResource(R.string.nav_settings), leading = { GlyphIcon(Glyph.Settings, c.ink) }, onClick = { close(); tab = 3 })
         }
-        Sheet.Add -> AddSheet({ if (sheet == s) sheet = null }, onAdd = ::addCard, onOtherWidgets = { sheet = Sheet.OtherWidgets }, onSections = { sheet = Sheet.Sections })
+        Sheet.Add -> AddSheet({ if (sheet == s) sheet = null }, onAdd = ::addCard, onOtherWidgets = { sheet = Sheet.OtherWidgets }, onMyWidgets = { sheet = Sheet.MyWidgets }, onSections = { sheet = Sheet.Sections })
         Sheet.Sections -> SectionsSheet(state, actions.manager) { if (sheet == s) sheet = null }
         Sheet.Goal -> GoalSheet({ if (sheet == s) sheet = null }) { state.stepTick++ }
+        Sheet.MyWidgets -> MyWidgetsSheet(actions.manager, { if (sheet == s) sheet = null }, onAdd = actions.bindMany)
         Sheet.OtherWidgets -> OtherWidgetsSheet(actions.manager, { if (sheet == s) sheet = null }, onBind = actions.bindWidget)
         is Sheet.City -> CitySheet({ if (sheet == s) sheet = null }) { place -> state.setValue(s.id, place.pack()) }
         Sheet.HideApp -> HideAppSheet({ if (sheet == s) sheet = null }) { state.reload() }

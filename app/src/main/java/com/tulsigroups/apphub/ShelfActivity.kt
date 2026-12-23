@@ -76,7 +76,7 @@ class ShelfActivity : ComponentActivity() {
             manager = manager, host = host,
             openApp = ::openApp, openNote = ::openNote,
             askSteps = ::askSteps, stepsDenied = ::stepsDenied,
-            bindWidget = ::bind, addWidgetToHome = ::addWidgetToHome,
+            bindWidget = ::bind, bindMany = ::bindMany, addWidgetToHome = ::addWidgetToHome,
             setDark = ::setDark, toast = { Toast.makeText(this, it, Toast.LENGTH_SHORT).show() },
         )
         if (savedInstanceState == null) handleIntent(intent)
@@ -224,6 +224,20 @@ class ShelfActivity : ComponentActivity() {
 
     // ---- A widget of another app on the shelf
 
+    /** Several widgets one after the other: Android asks about each app, so the next starts when one is done or refused. */
+    private val queue = ArrayDeque<AppWidgetProviderInfo>()
+
+    private fun bindMany(list: List<AppWidgetProviderInfo>) {
+        queue.clear()
+        queue.addAll(list)
+        nextInQueue()
+    }
+
+    private fun nextInQueue() {
+        if (pending != NO_ID) return
+        queue.removeFirstOrNull()?.let { bind(it) }
+    }
+
     private fun bind(info: AppWidgetProviderInfo) {
         pending = host.allocateAppWidgetId()
         val bound = try {
@@ -289,11 +303,13 @@ class ShelfActivity : ComponentActivity() {
         val id = pending
         pending = NO_ID
         state.add(Shelf.WIDGET, id.toString(), size)
+        nextInQueue()
     }
 
     private fun drop() {
         if (pending != NO_ID) host.deleteAppWidgetId(pending)
         pending = NO_ID
         Toast.makeText(this, R.string.widget_failed, Toast.LENGTH_LONG).show()
+        nextInQueue()
     }
 }

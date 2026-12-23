@@ -145,18 +145,23 @@ public final class Shelf {
         Store.changed(context);
     }
 
+    /**
+     * The first shelf (the owner's own layout of 23 Dec 2026): Frequent, clock and storage, Social notifications,
+     * steps and the groups that this phone has, weather and a note. The widgets of other apps are offered after it
+     * (MyWidgets.kt): Android asks the person before an app may host them.
+     */
     static List<Card> first(Context context) {
         List<Card> cards = new ArrayList<>();
-        cards.add(new Card(GROUP, Groups.MY, WIDE, 0));
         cards.add(new Card(GROUP, Groups.FREQUENT, WIDE, 0));
         cards.add(new Card(CLOCK, "", HALF, 0));
         cards.add(new Card(STORAGE, "", HALF, 0));
         cards.add(new Card(NOTES, Groups.SOCIAL, WIDE, 0));
         cards.add(new Card(STEPS, "", HALF, 0));
-        for (Groups.Group group : Groups.ALL) {
-            if (group.id.equals(Groups.MY) || group.id.equals(Groups.FREQUENT) || Apps.picked(context, group.id).isEmpty()) continue;
-            cards.add(new Card(GROUP, group.id, HALF, 0));
+        for (String id : new String[]{Groups.SOCIAL, Groups.AI, "shopping", Groups.BANKING, "ott"}) {
+            if (Apps.picked(context, id).isEmpty()) continue;
+            cards.add(new Card(GROUP, id, HALF, 0));
         }
+        cards.add(new Card(WEATHER, "", HALF, 0));
         cards.add(new Card(NOTE, "", HALF, 0));
         return cards;
     }

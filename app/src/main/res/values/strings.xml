@@ -50,6 +50,10 @@
     <string name="app_make_card_more">A card with its icon, its new notifications and a tap to open</string>
     <string name="app_card_none">No new notifications</string>
     <string name="app_card_gone">This app is not installed</string>
+    <string name="my_widgets">My usual widgets</string>
+    <string name="my_widgets_more">Calendar, Gmail, Photos, Gemini, Screen time and more. Android asks once for each app.</string>
+    <string name="my_widgets_add">Add %1$d widgets</string>
+    <string name="my_widgets_none">None of the usual widgets were found on this phone.</string>
     <string name="card_shorts">Reels and Shorts</string>
     <string name="card_shorts_more">Opens Instagram Reels or YouTube Shorts in their app</string>
     <string name="weather_choose">Choose your city</string>
@@ -163,11 +167,11 @@
     <string name="s_groups">App groups and Home screen widgets</string>
     <string name="s_groups_more">Choose the apps in each group and add widgets</string>
     <string name="s_about">About</string>
-    <string name="s_about_more">Version %1$s. Nothing leaves this phone.</string>
+    <string name="s_about_more">Version %1$s. Your notes, notifications and steps stay on this phone.</string>
     <string name="privacy_title">Privacy policy</string>
     <string-array name="privacy">
         <item>Last updated</item>
-        <item>18 December 2026. App Hub is made by Tulsi Groups.</item>
+        <item>23 December 2026. App Hub is made by Tulsi Groups.</item>
         <item>In short</item>
         <item>App Hub works on your phone. It uses the internet only for the weather card, and sends only a city name or its place rounded to about 1 km. Your notifications, steps, notes, apps and settings never leave the phone. It has no accounts, no ads, no analytics and no tracking.</item>
         <item>Apps on your phone</item>

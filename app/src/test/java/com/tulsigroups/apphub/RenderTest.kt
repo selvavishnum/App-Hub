@@ -221,4 +221,16 @@ class RenderTest {
         org.junit.Assert.assertTrue("storage moved up", after.indexOf("storage:") < before.indexOf("storage:"))
         rule.onNodeWithText("Remove").assertDoesNotExist() // no options sheet
     }
+
+    /** The first shelf is the owner's layout: Frequent first, weather and a note at the end. */
+    @Test fun firstShelfIsTheOwnersLayout() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        addApps(context)
+        val types = Shelf.first(context).map { it.type + ":" + it.value }
+        org.junit.Assert.assertEquals("group:frequent", types.first())
+        org.junit.Assert.assertEquals(listOf("clock:", "storage:"), types.subList(1, 3))
+        org.junit.Assert.assertEquals("notes:social", types[3])
+        org.junit.Assert.assertEquals(listOf("weather:", "note:"), types.takeLast(2))
+        org.junit.Assert.assertFalse("My apps is not on the first shelf", types.contains("group:my"))
+    }
 }

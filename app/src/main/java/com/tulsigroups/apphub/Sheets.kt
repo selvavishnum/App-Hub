@@ -186,11 +186,12 @@ fun cardTitle(context: Context, card: CardUi, manager: AppWidgetManager): String
 // ---- Add a card
 
 @Composable
-fun AddSheet(onDismiss: () -> Unit, onAdd: (type: String, value: String, size: Int) -> Unit, onOtherWidgets: () -> Unit, onSections: () -> Unit) {
+fun AddSheet(onDismiss: () -> Unit, onAdd: (type: String, value: String, size: Int) -> Unit, onOtherWidgets: () -> Unit, onMyWidgets: () -> Unit, onSections: () -> Unit) {
     AppSheet(onDismiss) { close ->
         SheetTitle(stringResource(R.string.shelf_add))
         SheetRow(stringResource(R.string.card_weather), subtitle = stringResource(R.string.card_weather_more), onClick = { close(); onAdd(Shelf.WEATHER, "", Shelf.HALF) })
         SheetRow(stringResource(R.string.card_shorts), subtitle = stringResource(R.string.card_shorts_more), onClick = { close(); onAdd(Shelf.SHORTS, "", Shelf.WIDE) })
+        SheetRow(stringResource(R.string.my_widgets), subtitle = stringResource(R.string.my_widgets_more), onClick = { close(); onMyWidgets() })
         SheetRow(stringResource(R.string.other_widgets), subtitle = stringResource(R.string.other_widgets_more), onClick = { close(); onOtherWidgets() })
         SheetRow(stringResource(R.string.shelf_groups), subtitle = stringResource(R.string.shelf_groups_more), onClick = { close(); onSections() })
         SheetRow(stringResource(R.string.card_note), onClick = { close(); onAdd(Shelf.NOTE, "", Shelf.HALF) })
