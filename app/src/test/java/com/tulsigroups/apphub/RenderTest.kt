@@ -203,4 +203,22 @@ class RenderTest {
         rule.onNodeWithText("Partly cloudy").assertExists()
         shot("8-weather")
     }
+
+    /** Hold Storage, drag it up over the Frequent card, let go: the cards change places and no options sheet opens. */
+    @Test fun dragMovesACard() {
+        val context = start()
+        val before = Shelf.load(context).map { it.type + ":" + it.value }
+        val storage = rule.onNodeWithText("Storage").fetchSemanticsNode().boundsInRoot.center
+        val frequent = rule.onNodeWithText("Frequent").fetchSemanticsNode().boundsInRoot.center
+        rule.onNodeWithText("Storage").performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(800)
+        rule.onNodeWithText("Storage").performTouchInput { moveBy(frequent - storage) }
+        rule.mainClock.advanceTimeBy(600)
+        rule.onNodeWithText("Storage").performTouchInput { up() }
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(1500, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle()
+        val after = Shelf.load(context).map { it.type + ":" + it.value }
+        org.junit.Assert.assertNotEquals("the shelf order must change", before, after)
+        org.junit.Assert.assertTrue("storage moved up", after.indexOf("storage:") < before.indexOf("storage:"))
+        rule.onNodeWithText("Remove").assertDoesNotExist() // no options sheet
+    }
 }

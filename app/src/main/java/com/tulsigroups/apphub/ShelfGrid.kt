@@ -31,7 +31,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -104,9 +104,12 @@ private suspend fun PointerInputScope.detectHoldDrag(onHold: (Offset) -> Unit, o
         while (true) {
             val event = awaitPointerEvent(PointerEventPass.Initial)
             val change = event.changes.firstOrNull { it.id == down.id } ?: break
+            // The move is read BEFORE the change is consumed: positionChange() answers zero for a consumed change,
+            // which made every drag a drag of nothing (a held card never moved and opened its options on release).
+            val delta = change.positionChangeIgnoreConsumed()
             change.consume() // what lies under the finger must not take this
             if (!change.pressed) break
-            onDrag(change.positionChange())
+            onDrag(delta)
         }
         onEnd()
     }
