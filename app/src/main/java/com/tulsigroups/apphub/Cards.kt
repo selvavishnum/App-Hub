@@ -508,3 +508,25 @@ fun AppCard(card: CardUi, tick: Int, onOpen: (ComponentName) -> Unit, onOpenNote
         }
     }
 }
+
+// ---- A place kept for a widget of another app
+
+/** Shows which widget goes here. A tap asks Android for the "allow" of that app, and the widget takes this place. */
+@Composable
+fun SlotCard(card: CardUi, manager: AppWidgetManager, onBind: (android.appwidget.AppWidgetProviderInfo) -> Unit) {
+    val c = LocalColors.current
+    val context = LocalContext.current
+    val info = remember(card.value) { try { manager.installedProviders.firstOrNull { it.provider.flattenToString() == card.value } } catch (e: RuntimeException) { null } }
+    Column(
+        Modifier.fillMaxSize().clickable(enabled = info != null) { info?.let(onBind) }.padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+    ) {
+        if (info == null) {
+            Text(stringResource(R.string.slot_gone), color = c.soft, fontSize = 13.sp, textAlign = TextAlign.Center)
+        } else {
+            AppIcon(info.provider.packageName, null, 44.dp)
+            Text(info.loadLabel(context.packageManager).toString(), color = c.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+            Text(stringResource(R.string.slot_tap), color = c.gold, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+        }
+    }
+}

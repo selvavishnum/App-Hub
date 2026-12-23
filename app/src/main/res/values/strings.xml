@@ -50,8 +50,11 @@
     <string name="app_make_card_more">A card with its icon, its new notifications and a tap to open</string>
     <string name="app_card_none">No new notifications</string>
     <string name="app_card_gone">This app is not installed</string>
+    <string name="slot_title">Widget waiting to be added</string>
+    <string name="slot_tap">Tap to add</string>
+    <string name="slot_gone">This widget is not on this phone</string>
     <string name="my_widgets">My usual widgets</string>
-    <string name="my_widgets_more">Calendar, Gmail, Photos, Gemini, Screen time and more. Android asks once for each app.</string>
+    <string name="my_widgets_more">Each one takes its own place on the shelf. Android asks once for each app.</string>
     <string name="my_widgets_add">Add %1$d widgets</string>
     <string name="my_widgets_none">None of the usual widgets were found on this phone.</string>
     <string name="card_shorts">Reels and Shorts</string>

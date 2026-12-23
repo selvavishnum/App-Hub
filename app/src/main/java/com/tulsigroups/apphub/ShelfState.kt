@@ -166,6 +166,9 @@ class ShelfState(private val app: Context, private val scope: CoroutineScope) {
         it.copy(value = clean, time = System.currentTimeMillis(), pinned = it.pinned && clean.isNotEmpty())
     }
 
+    /** A slot of a usual widget becomes the real widget, in the same place and size. */
+    fun fillSlot(id: Long, widgetId: Int) = update(id) { it.copy(type = Shelf.WIDGET, value = widgetId.toString(), time = System.currentTimeMillis()) }
+
     fun setValue(id: Long, value: String) = update(id) { it.copy(value = value, time = System.currentTimeMillis()) }
 
     fun toggleLine(id: Long, line: Int) = update(id) { it.copy(value = Notes.toggle(it.value, line), time = System.currentTimeMillis()) }

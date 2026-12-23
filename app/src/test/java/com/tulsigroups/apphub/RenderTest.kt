@@ -230,7 +230,43 @@ class RenderTest {
         org.junit.Assert.assertEquals("group:frequent", types.first())
         org.junit.Assert.assertEquals(listOf("clock:", "storage:"), types.subList(1, 3))
         org.junit.Assert.assertEquals("notes:social", types[3])
-        org.junit.Assert.assertEquals(listOf("weather:", "note:"), types.takeLast(2))
+        org.junit.Assert.assertEquals(listOf("note:", "weather:"), types.takeLast(2))
         org.junit.Assert.assertFalse("My apps is not on the first shelf", types.contains("group:my"))
+    }
+
+    /** The whole first shelf in one tall picture. The widgets of other apps stand as the places that wait for them. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w412dp-h3000dp-notnight-xxhdpi")
+    fun wholeFirstShelf() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        addApps(context) // before the first shelf is made: it keeps the groups that this phone has
+        val manager = AppWidgetManager.getInstance(context)
+        val fake = listOf(
+            Triple("com.google.android.apps.wellbeing", "Screen time", "wellbeing"),
+            Triple("com.google.android.calendar", "Schedule", "agenda"),
+            Triple("com.amazon.mp3", "Amazon Music", "music"),
+            Triple("in.amazon.mShop.android.shopping", "Deals", "deals"),
+            Triple("com.google.android.calendar", "Month", "month"),
+            Triple("com.google.android.apps.bard", "Gemini", "gemini"),
+            Triple("com.google.android.contacts", "Contacts", "contacts"),
+            Triple("in.amazon.mShop.android.shopping", "Shortcut", "shortcut"),
+            Triple("com.google.android.gm", "Gmail", "gmail"),
+            Triple("com.google.android.apps.photos", "Memories", "photos"),
+            Triple("com.google.android.googlequicksearchbox", "Search", "search"),
+        )
+        for ((pkg, label, cls) in fake) {
+            val info = android.appwidget.AppWidgetProviderInfo()
+            info.provider = ComponentName(pkg, "$pkg.$cls")
+            val activity = android.content.pm.ActivityInfo().apply {
+                packageName = pkg; name = "$pkg.$cls"; nonLocalizedLabel = label
+                applicationInfo = ApplicationInfo().apply { packageName = pkg }
+            }
+            android.appwidget.AppWidgetProviderInfo::class.java.getField("providerInfo").set(info, activity)
+            shadowOf(manager).addInstalledProvider(info)
+        }
+        val types = Shelf.first(context).map { it.type }
+        org.junit.Assert.assertEquals("11 places for 11 widgets", 11, types.count { it == "slot" })
+        start()
+        shot("9-whole-shelf")
     }
 }

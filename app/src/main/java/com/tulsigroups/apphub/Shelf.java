@@ -15,7 +15,7 @@ import java.util.Set;
 /** What stands on the shelf, in order. */
 public final class Shelf {
     static final String WIDGET = "widget", GROUP = "group", NOTES = "notes", NOTE = "note",
-            CLOCK = "clock", STORAGE = "storage", STEPS = "steps", SHORTS = "shorts", APP = "app", WEATHER = "weather";
+            CLOCK = "clock", STORAGE = "storage", STEPS = "steps", SHORTS = "shorts", APP = "app", WEATHER = "weather", SLOT = "slot";
     /** Half a row, a whole row, a whole row of double height. */
     static final int HALF = 0, WIDE = 1, LARGE = 2;
 
@@ -51,7 +51,7 @@ public final class Shelf {
     }
 
     private static boolean known(String type) {
-        for (String one : new String[]{WIDGET, GROUP, NOTES, NOTE, CLOCK, STORAGE, STEPS, SHORTS, APP, WEATHER}) if (one.equals(type)) return true;
+        for (String one : new String[]{WIDGET, GROUP, NOTES, NOTE, CLOCK, STORAGE, STEPS, SHORTS, APP, WEATHER, SLOT}) if (one.equals(type)) return true;
         return false;
     }
 
@@ -146,9 +146,11 @@ public final class Shelf {
     }
 
     /**
-     * The first shelf (the owner's own layout of 23 Dec 2026): Frequent, clock and storage, Social notifications,
-     * steps and the groups that this phone has, weather and a note. The widgets of other apps are offered after it
-     * (MyWidgets.kt): Android asks the person before an app may host them.
+     * The first shelf, the owner's own layout (screenshots of 23 Dec 2026, in this order): Frequent, clock and storage,
+     * Social notifications, steps and the groups of this phone, screen time and a note, weather and the calendar,
+     * then the widgets of other apps. Those widgets cannot be added without the person's "allow" (Android asks once
+     * for each app), so each stands as a SLOT in its place: it becomes the real widget when the person allows it.
+     * A widget that this phone does not have gets no slot.
      */
     static List<Card> first(Context context) {
         List<Card> cards = new ArrayList<>();
@@ -161,9 +163,21 @@ public final class Shelf {
             if (Apps.picked(context, id).isEmpty()) continue;
             cards.add(new Card(GROUP, id, HALF, 0));
         }
-        cards.add(new Card(WEATHER, "", HALF, 0));
+        slot(context, cards, "screentime");
         cards.add(new Card(NOTE, "", HALF, 0));
+        cards.add(new Card(WEATHER, "", HALF, 0));
+        for (String key : new String[]{"agenda", "music", "deals", "month", "gemini", "contacts", "amazon2", "gmail", "photos", "search"})
+            slot(context, cards, key);
         return cards;
+    }
+
+    private static void slot(Context context, List<Card> cards, String key) {
+        try {
+            String provider = MyWidgetsKt.usualProvider(context, key);
+            if (provider != null) cards.add(new Card(SLOT, provider, MyWidgetsKt.usualSize(key), 0));
+        } catch (RuntimeException e) {
+            // the widget list could not be read: the shelf is complete without it
+        }
     }
 
     static int ground(Context context) {

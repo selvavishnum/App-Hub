@@ -302,7 +302,9 @@ class ShelfActivity : ComponentActivity() {
         }
         val id = pending
         pending = NO_ID
-        state.add(Shelf.WIDGET, id.toString(), size)
+        // a widget that the shelf kept a place for goes into that place, with the size that the owner gave it
+        val slot = info?.let { i -> state.cards.firstOrNull { it.type == Shelf.SLOT && it.value == i.provider.flattenToString() } }
+        if (slot != null) state.fillSlot(slot.id, id) else state.add(Shelf.WIDGET, id.toString(), size)
         nextInQueue()
     }
 

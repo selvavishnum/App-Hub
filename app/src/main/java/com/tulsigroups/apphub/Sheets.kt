@@ -176,6 +176,7 @@ fun cardTitle(context: Context, card: CardUi, manager: AppWidgetManager): String
     Shelf.STEPS -> context.getString(R.string.card_steps)
     Shelf.SHORTS -> context.getString(R.string.card_shorts)
     Shelf.WEATHER -> context.getString(R.string.card_weather)
+    Shelf.SLOT -> context.getString(R.string.slot_title)
     Shelf.APP -> Apps.label(context, card.value)
     Shelf.WIDGET -> card.widgetId?.let { id ->
         try { manager.getAppWidgetInfo(id)?.loadLabel(context.packageManager) } catch (e: RuntimeException) { null }

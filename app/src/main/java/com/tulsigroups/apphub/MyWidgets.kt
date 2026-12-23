@@ -31,37 +31,51 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/**
- * The widgets that the owner uses on the shelf: screen time, calendar (agenda and month), music, shopping deals, Gemini,
- * Gmail, Photos, Google search and contacts. App, and a word of the widget's name when the app has many.
- * They are the widgets of those apps, run by those apps: App Hub only hosts them. Android asks the person once for each app.
- */
+/** One of the owner's usual widgets: its key, the apps that may own it, a word of its name, and its size on the shelf. */
+private class Usual(val key: String, val packages: List<String>, val hint: String?, val size: Int)
+
+private val AMAZON = listOf("in.amazon.mShop.android.shopping", "com.amazon.mShop.android.shopping")
+
+/** In the order of the owner's own shelf (screenshots of 23 Dec 2026). They are widgets of those apps: App Hub only hosts them. */
 private val USUAL = listOf(
-    "com.google.android.apps.wellbeing" to null,
-    "com.google.android.calendar" to "agenda|schedule",
-    "com.google.android.calendar" to "month",
-    "com.amazon.mp3" to null,
-    "in.amazon.mShop.android.shopping" to null,
-    "com.amazon.mShop.android.shopping" to null,
-    "com.google.android.apps.bard" to null,
-    "com.google.android.gm" to null,
-    "com.google.android.apps.photos" to null,
-    "com.google.android.googlequicksearchbox" to "search",
-    "com.google.android.contacts" to null,
+    Usual("screentime", listOf("com.google.android.apps.wellbeing"), null, Shelf.HALF),
+    Usual("agenda", listOf("com.google.android.calendar"), "agenda|schedule", Shelf.HALF),
+    Usual("music", listOf("com.amazon.mp3"), null, Shelf.WIDE),
+    Usual("deals", AMAZON, "deal", Shelf.LARGE),
+    Usual("month", listOf("com.google.android.calendar"), "month", Shelf.LARGE),
+    Usual("gemini", listOf("com.google.android.apps.bard"), null, Shelf.LARGE),
+    Usual("contacts", listOf("com.google.android.contacts"), null, Shelf.HALF),
+    Usual("amazon2", AMAZON, "shortcut|icon|search", Shelf.HALF),
+    Usual("gmail", listOf("com.google.android.gm"), null, Shelf.LARGE),
+    Usual("photos", listOf("com.google.android.apps.photos"), null, Shelf.WIDE),
+    Usual("search", listOf("com.google.android.googlequicksearchbox"), "search", Shelf.WIDE),
 )
 
-/** The usual widgets that this phone has, one per entry of the list above. Call off the screen thread. */
-fun usualWidgets(context: Context, manager: AppWidgetManager): List<AppWidgetProviderInfo> {
+/** The widget of this phone for each usual key (a key is left out when the phone has no such widget). Call off the screen thread. */
+private fun usualPicks(context: Context, manager: AppWidgetManager): Map<String, AppWidgetProviderInfo> {
     val installed = try { manager.installedProviders } catch (e: RuntimeException) { emptyList() }
-    val chosen = LinkedHashMap<String, AppWidgetProviderInfo>()
-    for ((pkg, hint) in USUAL) {
-        val own = installed.filter { it.provider.packageName == pkg }.sortedBy { it.loadLabel(context.packageManager).lowercase() }
+    val pm = context.packageManager
+    val used = HashSet<String>()
+    val picks = LinkedHashMap<String, AppWidgetProviderInfo>()
+    for (one in USUAL) {
+        val own = installed.filter { it.provider.packageName in one.packages }.sortedBy { it.loadLabel(pm).lowercase() }
+            .filter { it.provider.flattenToString() !in used }
         if (own.isEmpty()) continue
-        val pick = (if (hint == null) null else own.firstOrNull { Regex(hint).containsMatchIn(it.loadLabel(context.packageManager).lowercase()) }) ?: own.first()
-        chosen.putIfAbsent(pick.provider.flattenToString(), pick)
+        val pick = (if (one.hint == null) null else own.firstOrNull { Regex(one.hint).containsMatchIn(it.loadLabel(pm).lowercase()) }) ?: own.first()
+        used.add(pick.provider.flattenToString())
+        picks[one.key] = pick
     }
-    return chosen.values.toList()
+    return picks
 }
+
+/** The usual widgets that this phone has. Call off the screen thread. */
+fun usualWidgets(context: Context, manager: AppWidgetManager): List<AppWidgetProviderInfo> = usualPicks(context, manager).values.toList()
+
+/** For the first shelf (Java): the provider of a usual widget on this phone, or null. */
+fun usualProvider(context: Context, key: String): String? = usualPicks(context, AppWidgetManager.getInstance(context))[key]?.provider?.flattenToString()
+
+/** For the first shelf (Java): the size that the owner gave this widget on his own shelf. */
+fun usualSize(key: String): Int = USUAL.firstOrNull { it.key == key }?.size ?: Shelf.HALF
 
 @Composable
 fun MyWidgetsSheet(manager: AppWidgetManager, onDismiss: () -> Unit, onAdd: (List<AppWidgetProviderInfo>) -> Unit) {
